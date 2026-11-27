@@ -30,15 +30,6 @@ export default function Home() {
 
   const loadAllData = useCallback(async () => {
     try {
-      const isOnline = await api.checkHealth();
-      setBackendOnline(isOnline);
-
-      if (!isOnline) {
-        console.warn('Backend server is offline or unreachable.');
-        setLoading(false);
-        return;
-      }
-
       const [wealthRes, bankRes, muggingsRes, ledgerRes, vaultRes, logsRes, statusRes, rateRes] = await Promise.all([
         api.getWealthOverview().catch(e => { console.error('Wealth err:', e); return null; }),
         api.getActiveBank().catch(e => { console.error('Bank err:', e); return null; }),
@@ -49,6 +40,9 @@ export default function Home() {
         api.getKeyStatus().catch(() => null),
         api.getRateLimit().catch(() => null)
       ]);
+
+      const isOnline = !!(wealthRes || statusRes || bankRes || muggingsRes);
+      setBackendOnline(isOnline);
 
       if (wealthRes) setWealth(wealthRes);
       if (bankRes) setBank(bankRes);
