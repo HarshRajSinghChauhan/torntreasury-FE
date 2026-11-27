@@ -9,7 +9,7 @@ import { MuggingsHub } from '../components/MuggingsHub';
 import { CogsLedger } from '../components/CogsLedger';
 import { VaultCard } from '../components/VaultCard';
 import { CashFlowStream } from '../components/CashFlowStream';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, LayoutDashboard, Shield, Landmark, Plane, Activity } from 'lucide-react';
 
 export default function Home() {
   const [wealth, setWealth] = useState<WealthOverview | null>(null);
@@ -21,6 +21,7 @@ export default function Home() {
   const [keyStatus, setKeyStatus] = useState<KeyStatus | null>(null);
   const [rateLimit, setRateLimit] = useState<RateLimitInfo | null>(null);
 
+  const [activeTab, setActiveTab] = useState<'overview' | 'bank_vault' | 'muggings' | 'ledger' | 'logs'>('overview');
   const [loading, setLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [backendOnline, setBackendOnline] = useState(false);
@@ -73,12 +74,10 @@ export default function Home() {
 
   useEffect(() => {
     loadAllData();
-    // Auto-refresh full data every 30 seconds
     const interval = setInterval(loadAllData, 30000);
     return () => clearInterval(interval);
   }, [loadAllData]);
 
-  // Frequently refresh rate limit counters every 10 seconds for live ticking accuracy
   useEffect(() => {
     if (!backendOnline) return;
     const rateInterval = setInterval(async () => {
@@ -116,8 +115,16 @@ export default function Home() {
     }
   };
 
+  const navTabs = [
+    { id: 'overview', label: 'Executive Overview', icon: LayoutDashboard },
+    { id: 'bank_vault', label: 'Bank & Vault Reserves', icon: Landmark },
+    { id: 'muggings', label: 'Mugging Defense', icon: Shield },
+    { id: 'ledger', label: 'Travel & COGS Ledger', icon: Plane },
+    { id: 'logs', label: 'Audit Trail', icon: Activity }
+  ] as const;
+
   return (
-    <div className="min-h-screen bg-[#070a10] text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#07090e] text-zinc-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-black">
       <Header
         lastSynced={lastSynced}
         onSync={handleSync}
@@ -129,54 +136,106 @@ export default function Home() {
 
       {/* Demo Mode Notice Banner */}
       {keyStatus && !keyStatus.is_configured && (
-        <div className="bg-amber-950/40 border-b border-amber-500/30 text-amber-300 px-4 py-2.5 text-xs font-mono text-center flex items-center justify-center gap-2">
+        <div className="bg-amber-500/10 border-b border-amber-500/20 text-amber-300 px-4 py-2.5 text-xs font-mono text-center flex items-center justify-center gap-2">
           <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
           <span>
-            <strong>Demo Mode Active</strong>: You are viewing sample seed data. Click the <strong>&quot;Demo Mode (Add Key)&quot;</strong> button in the top bar or edit <code className="bg-black/50 px-1 py-0.5 rounded text-amber-200">trontreasury-be/.env</code> to connect your real Torn City account!
+            <strong>Demo Mode Active</strong>: You are viewing sample seed data. Click the <strong>&quot;Add Key&quot;</strong> button in the top bar to connect your real Torn City account!
           </span>
         </div>
       )}
 
       {/* Sync Status Banner */}
       {syncNotice && (
-        <div className="bg-emerald-950/80 border-b border-emerald-500/40 text-emerald-300 px-4 py-2 text-xs font-mono text-center flex items-center justify-center gap-2">
+        <div className="bg-emerald-500/10 border-b border-emerald-500/20 text-emerald-300 px-4 py-2 text-xs font-mono text-center flex items-center justify-center gap-2">
           <span>{syncNotice}</span>
         </div>
       )}
 
       {/* Main Content Dashboard */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Top Tier: Net Worth Sovereign Balance */}
-        <NetWorthCard data={wealth} />
-
-        {/* Bank & Faction Vault Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
-            <BankInvestmentCard investment={bank} />
-          </div>
-          <div>
-            <VaultCard data={vault} onBalanceUpdated={loadAllData} />
-          </div>
+        {/* Navigation Tabs Bar */}
+        <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-zinc-900/40 border border-white/[0.06] backdrop-blur-md overflow-x-auto">
+          {navTabs.map(tab => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
+                  isActive
+                    ? 'bg-white/[0.08] text-white shadow-sm font-semibold'
+                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03]'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-emerald-400' : 'text-zinc-500'}`} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Mugging Casualties & Defense Hub */}
-        <MuggingsHub data={muggings} />
+        {/* Dynamic Views Based on Active Tab */}
+        {activeTab === 'overview' && (
+          <div className="space-y-6">
+            <NetWorthCard data={wealth} />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2">
+                <BankInvestmentCard investment={bank} />
+              </div>
+              <div>
+                <VaultCard data={vault} onBalanceUpdated={loadAllData} />
+              </div>
+            </div>
+            <MuggingsHub data={muggings} />
+            <CogsLedger data={ledger} />
+            <CashFlowStream logs={logs} />
+          </div>
+        )}
 
-        {/* Itemized Travel & Bazaar Ledger (COGS) */}
-        <CogsLedger data={ledger} />
+        {activeTab === 'bank_vault' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2">
+                <BankInvestmentCard investment={bank} />
+              </div>
+              <div>
+                <VaultCard data={vault} onBalanceUpdated={loadAllData} />
+              </div>
+            </div>
+            <NetWorthCard data={wealth} />
+          </div>
+        )}
 
-        {/* Permanent Historical Cash Flow Stream */}
-        <CashFlowStream logs={logs} />
+        {activeTab === 'muggings' && (
+          <div className="space-y-6">
+            <MuggingsHub data={muggings} />
+            <CashFlowStream logs={logs.filter(l => l.category === 'Attacking' || l.category === 'Hospital')} />
+          </div>
+        )}
+
+        {activeTab === 'ledger' && (
+          <div className="space-y-6">
+            <CogsLedger data={ledger} />
+            <CashFlowStream logs={logs.filter(l => l.category === 'Travel' || l.category === 'Item market' || l.category === 'Shops')} />
+          </div>
+        )}
+
+        {activeTab === 'logs' && (
+          <div className="space-y-6">
+            <CashFlowStream logs={logs} />
+          </div>
+        )}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-900 bg-[#090d16] py-6 text-center text-xs text-slate-500 font-mono">
+      <footer className="border-t border-white/[0.06] bg-[#07090e] py-6 text-center text-xs text-zinc-500 font-mono">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div>
-            TornTreasury OS &bull; Personal Financial Tracker &bull; Single-User Security
+            TornTreasury OS &bull; Personal Financial Sovereignty &bull; Single-User Encrypted Security
           </div>
-          <div className="text-[11px] text-slate-600">
-            Powered by Node.js/Express + PostgreSQL + Next.js App Router
+          <div className="text-[11px] text-zinc-600">
+            Node.js/Express + PostgreSQL + Next.js App Router
           </div>
         </div>
       </footer>

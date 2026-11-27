@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, Clock, Key, Settings, X, Check, AlertTriangle, ExternalLink, Activity, Zap } from 'lucide-react';
+import { RefreshCw, Clock, Key, Settings, X, Check, AlertTriangle, ExternalLink, Zap, ShieldCheck } from 'lucide-react';
 import { api, KeyStatus, RateLimitInfo } from '../lib/api';
 
 interface HeaderProps {
@@ -81,196 +81,172 @@ export function Header({ lastSynced, onSync, isSyncing, backendOnline, rateLimit
     }
   };
 
-  // Determine rate limit colors & fill
   const used = rateLimit?.used ?? 0;
   const limit = rateLimit?.limit ?? 100;
   const remaining = rateLimit?.remaining ?? 100;
   const usagePercent = Math.min(100, Math.round((used / limit) * 100));
 
-  let rateBadgeColor = 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400';
-  let rateFillColor = 'bg-emerald-400';
+  let rateColor = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+  let rateFill = 'bg-emerald-400';
   if (used >= 80) {
-    rateBadgeColor = 'border-red-500/40 bg-red-500/15 text-red-400 animate-pulse';
-    rateFillColor = 'bg-red-500';
+    rateColor = 'text-rose-400 bg-rose-500/15 border-rose-500/30 animate-pulse';
+    rateFill = 'bg-rose-500';
   } else if (used >= 50) {
-    rateBadgeColor = 'border-amber-500/40 bg-amber-500/10 text-amber-400';
-    rateFillColor = 'bg-amber-400';
+    rateColor = 'text-amber-400 bg-amber-500/10 border-amber-500/25';
+    rateFill = 'bg-amber-400';
   }
 
   return (
     <>
-      <header className="border-b border-slate-800/80 bg-[#0b101b]/90 backdrop-blur sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          {/* Brand & Identity */}
+      <header className="border-b border-white/[0.06] bg-[#07090e]/80 backdrop-blur-xl sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Logo & Brand Identity */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500/20 to-emerald-950 border border-emerald-500/40 flex items-center justify-center shadow-lg shadow-emerald-950/50">
-              <span className="text-emerald-400 font-mono font-black text-xl tracking-tighter">TT</span>
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 p-[1px] shadow-lg shadow-emerald-500/10">
+              <div className="w-full h-full bg-[#080a10] rounded-[11px] flex items-center justify-center">
+                <span className="text-emerald-400 font-mono font-bold text-sm tracking-tight">TT</span>
+              </div>
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-                  TornTreasury
-                  <span className="text-[10px] font-mono tracking-widest uppercase px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                    OS v1.0
-                  </span>
-                </h1>
+                <span className="font-semibold text-white tracking-tight text-sm">TornTreasury</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.05] text-zinc-400 border border-white/[0.08]">
+                  v1.0
+                </span>
               </div>
-              <p className="text-xs text-slate-400 font-medium">
-                Every Single Penny. Every Single Mug. Complete Financial Sovereignty.
+              <p className="text-[11px] text-zinc-400 hidden sm:block">
+                Personal Financial Operating System
               </p>
             </div>
           </div>
 
-          {/* Status, Dual Clock, Rate Limit & Controls */}
-          <div className="flex flex-wrap items-center gap-2.5 md:gap-3.5">
-            {/* Dual Clock Ticker */}
-            <div className="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-lg font-mono text-xs shadow-inner">
-              <Clock className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-              <span className="font-bold text-emerald-400">{tctTime || '--:--:-- TCT'}</span>
-              <span className="text-slate-600">|</span>
-              <span className="text-slate-300">{localTime || '--:--:-- Local'}</span>
+          {/* Right Header Widgets */}
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Dual Clocks Capsule */}
+            <div className="hidden md:flex items-center gap-2.5 bg-zinc-900/60 border border-white/[0.07] px-3 py-1 rounded-full text-xs font-mono text-zinc-300">
+              <Clock className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="text-emerald-400 font-medium tabular-nums">{tctTime || '--:--:-- TCT'}</span>
+              <span className="text-zinc-600">|</span>
+              <span className="text-zinc-400 tabular-nums">{localTime || '--:--:-- Local'}</span>
             </div>
 
-            {/* API Calls Meter (100 / min limit) */}
+            {/* Rate Limit Pill */}
             <div
-              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border font-mono text-xs shadow-inner cursor-help transition-all ${rateBadgeColor}`}
-              title={`Torn API Rate Limit: ${used} / ${limit} calls made in the last 60 seconds (${remaining} remaining). Limit is 100 requests per minute.`}
+              className={`flex items-center gap-2 px-2.5 py-1 rounded-full border text-xs font-mono transition-all ${rateColor}`}
+              title={`Torn API Rate Limit: ${used}/${limit} calls in rolling 60s (${remaining} left).`}
             >
-              <div className="flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5" />
-                <span className="font-bold tracking-tight">
-                  {used}<span className="text-slate-500 font-normal">/{limit}</span>
-                </span>
-                <span className="text-[10px] text-slate-400 hidden sm:inline">calls/min</span>
-              </div>
-
-              {/* Mini gauge bar */}
-              <div className="w-12 h-1.5 bg-slate-950/80 rounded-full overflow-hidden border border-slate-800 hidden sm:block">
+              <Zap className="w-3 h-3" />
+              <span className="tabular-nums font-semibold">{used}</span>
+              <span className="text-zinc-500">/</span>
+              <span className="text-zinc-400 tabular-nums">{limit}</span>
+              <div className="w-8 h-1 bg-black/40 rounded-full overflow-hidden ml-0.5 hidden sm:block">
                 <div
-                  className={`h-full rounded-full transition-all duration-500 ${rateFillColor}`}
-                  style={{ width: `${Math.max(4, usagePercent)}%` }}
+                  className={`h-full rounded-full transition-all duration-500 ${rateFill}`}
+                  style={{ width: `${Math.max(6, usagePercent)}%` }}
                 />
               </div>
             </div>
 
-            {/* Mode Indicator / Key Status Pill */}
+            {/* API Key Status Pill */}
             <button
               onClick={() => setShowSettings(true)}
-              className={`flex items-center gap-1.5 text-xs font-mono px-2.5 py-1.5 rounded-lg border transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono border transition-all ${
                 keyStatus?.is_configured
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20'
-                  : 'bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20 animate-pulse'
+                  ? 'bg-white/[0.03] hover:bg-white/[0.06] border-white/[0.08] text-zinc-300'
+                  : 'bg-amber-500/10 border-amber-500/30 text-amber-400 animate-pulse'
               }`}
-              title="Click to configure your Torn API Key"
             >
-              <Key className="w-3.5 h-3.5" />
-              <span>{keyStatus?.is_configured ? 'Key Connected' : 'Demo Mode (Add Key)'}</span>
+              <Key className="w-3 h-3 text-emerald-400" />
+              <span className="hidden sm:inline">
+                {keyStatus?.is_configured ? 'API Connected' : 'Add Key'}
+              </span>
             </button>
 
-            {/* Settings Modal Toggle */}
+            {/* Settings Toggle */}
             <button
               onClick={() => setShowSettings(true)}
-              className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition-colors"
+              className="p-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-400 hover:text-white transition-all"
               title="Settings & API Limits"
             >
-              <Settings className="w-4 h-4" />
+              <Settings className="w-3.5 h-3.5" />
             </button>
 
-            {/* Sync Button */}
+            {/* Sync Now Button */}
             <button
               onClick={onSync}
               disabled={isSyncing}
-              className="flex items-center gap-2 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 text-white font-medium text-xs rounded-lg transition-all shadow-md shadow-emerald-950/40 active:scale-95 disabled:cursor-not-allowed"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-800 text-zinc-950 font-semibold text-xs rounded-full transition-all shadow-lg shadow-emerald-500/20 active:scale-95 disabled:cursor-not-allowed"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-              <span>{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
+              <span>{isSyncing ? 'Syncing' : 'Sync'}</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Settings / API Key Modal */}
+      {/* Settings Modal */}
       {showSettings && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0e1422] border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#0c0e17] border border-white/[0.1] rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
             <button
               onClick={() => setShowSettings(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white"
+              className="absolute top-4 right-4 text-zinc-500 hover:text-zinc-200 transition-colors p-1"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-2.5 mb-4">
-              <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
                 <Key className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white font-mono">Torn API Key & Rate Limits</h3>
-                <p className="text-xs text-slate-400">Manage account credentials and inspect API call quota</p>
+                <h3 className="text-base font-semibold text-white tracking-tight">Torn API Credentials & Limits</h3>
+                <p className="text-xs text-zinc-400">Securely connect your personal Torn City key</p>
               </div>
             </div>
 
-            {/* Live Rate Limit Box */}
-            <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800 mb-4 font-mono">
+            {/* Rate Limit Box */}
+            <div className="p-4 rounded-xl bg-zinc-900/50 border border-white/[0.06] mb-4 font-mono">
               <div className="flex items-center justify-between text-xs mb-2">
-                <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                  <Zap className="w-4 h-4 text-emerald-400" /> 60-Second Rate Limit Window
+                <span className="text-zinc-300 flex items-center gap-1.5 font-medium">
+                  <Zap className="w-3.5 h-3.5 text-emerald-400" /> Rolling 60s Call Quota
                 </span>
-                <span className={`font-bold ${used >= 80 ? 'text-red-400' : 'text-emerald-400'}`}>
-                  {used} / {limit} calls used
+                <span className="text-emerald-400 font-bold tabular-nums">
+                  {used} / {limit} calls
                 </span>
               </div>
-
-              {/* Progress bar */}
-              <div className="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 mb-2">
+              <div className="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden border border-white/[0.05] mb-2">
                 <div
-                  className={`h-full rounded-full transition-all duration-500 ${rateFillColor}`}
-                  style={{ width: `${Math.max(3, usagePercent)}%` }}
+                  className={`h-full rounded-full transition-all duration-500 ${rateFill}`}
+                  style={{ width: `${Math.max(4, usagePercent)}%` }}
                 />
               </div>
-
-              <div className="flex items-center justify-between text-[11px] text-slate-400">
-                <span>Remaining Quota: <strong className="text-white">{remaining} calls</strong></span>
+              <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                <span>Remaining: <strong className="text-white tabular-nums">{remaining} calls</strong></span>
                 {rateLimit?.reset_in_seconds ? (
-                  <span>Decay resets in: <strong className="text-emerald-400">{rateLimit.reset_in_seconds}s</strong></span>
+                  <span>Decay resets in: <strong className="text-emerald-400 tabular-nums">{rateLimit.reset_in_seconds}s</strong></span>
                 ) : (
-                  <span>Window fresh (0s queue)</span>
+                  <span>Window clear</span>
                 )}
               </div>
-            </div>
-
-            {/* Key Status Pill */}
-            <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 mb-4 text-xs font-mono">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Account Mode:</span>
-                <span className={keyStatus?.is_configured ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
-                  {keyStatus?.is_configured ? 'Live Mode Active' : 'Demo / Sample Mode'}
-                </span>
-              </div>
-              {keyStatus?.masked_key && (
-                <div className="flex items-center justify-between mt-1 pt-1 border-t border-slate-800/80">
-                  <span className="text-slate-500">Active Key:</span>
-                  <span className="text-slate-300 font-semibold">{keyStatus.masked_key}</span>
-                </div>
-              )}
             </div>
 
             {/* Form */}
             <form onSubmit={handleSaveKey} className="space-y-4">
               <div>
-                <label className="block text-xs font-mono text-slate-300 mb-1">
-                  Enter Your Torn City API Key:
+                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                  Torn API Key
                 </label>
                 <input
                   type="password"
                   value={apiKeyInput}
                   onChange={(e) => setApiKeyInput(e.target.value)}
-                  placeholder="Paste 16-character Torn API key..."
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500"
+                  placeholder="Paste 16-character Torn key..."
+                  className="w-full px-3.5 py-2.5 bg-zinc-950/80 border border-white/[0.1] rounded-xl text-sm font-mono text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 transition-all"
                   required
                 />
-                <span className="text-[11px] text-slate-500 font-mono mt-1 block">
-                  Requires <strong>Limited Access</strong> or <strong>Full Access</strong> key from{' '}
+                <span className="text-[11px] text-zinc-400 mt-1.5 block">
+                  Requires <strong>Limited Access</strong> or <strong>Full Access</strong> from{' '}
                   <a
                     href="https://www.torn.com/preferences.php#tab=api"
                     target="_blank"
@@ -282,25 +258,25 @@ export function Header({ lastSynced, onSync, isSyncing, backendOnline, rateLimit
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5 pt-1">
                 <input
                   type="checkbox"
                   id="clearDemo"
                   checked={clearDemoCheck}
                   onChange={(e) => setClearDemoCheck(e.target.checked)}
-                  className="rounded border-slate-800 text-emerald-500 focus:ring-0 bg-slate-950"
+                  className="rounded border-zinc-700 bg-zinc-900 text-emerald-500 focus:ring-0 w-4 h-4 cursor-pointer"
                 />
-                <label htmlFor="clearDemo" className="text-xs text-slate-300 font-mono cursor-pointer">
-                  Wipe sample demo records & replace with my genuine Torn City data
+                <label htmlFor="clearDemo" className="text-xs text-zinc-300 cursor-pointer">
+                  Wipe sample seed data and replace with live account data
                 </label>
               </div>
 
               {settingsMsg && (
                 <div
-                  className={`p-3 rounded-lg text-xs font-mono flex items-center gap-2 ${
+                  className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
                     settingsMsg.type === 'success'
-                      ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-500/30'
-                      : 'bg-red-950/40 text-red-400 border border-red-500/30'
+                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                      : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                   }`}
                 >
                   {settingsMsg.type === 'success' ? <Check className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
@@ -308,20 +284,20 @@ export function Header({ lastSynced, onSync, isSyncing, backendOnline, rateLimit
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="flex items-center justify-between pt-3 border-t border-white/[0.06]">
                 <button
                   type="button"
                   onClick={handleClearDemoOnly}
-                  className="px-3 py-2 text-xs font-mono text-slate-400 hover:text-red-400 transition-colors"
+                  className="text-xs text-zinc-500 hover:text-rose-400 transition-colors"
                 >
                   Clear Demo Data Only
                 </button>
                 <button
                   type="submit"
                   disabled={savingKey}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 text-white font-mono text-xs font-bold rounded-xl transition-all shadow-lg shadow-emerald-950/50"
+                  className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-800 text-zinc-950 font-semibold text-xs rounded-xl transition-all shadow-md shadow-emerald-500/20"
                 >
-                  {savingKey ? 'Validating with Torn...' : 'Save & Sync Live Data'}
+                  {savingKey ? 'Validating...' : 'Save & Sync Now'}
                 </button>
               </div>
             </form>

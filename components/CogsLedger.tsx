@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { LedgerData } from '../lib/api';
 import { formatCurrency, formatCompactCurrency } from '../lib/utils';
-import { Plane, ShoppingBag, PackageCheck, DollarSign, Percent, Box } from 'lucide-react';
+import { Plane, ShoppingBag, PackageCheck, DollarSign, Percent, Box, Sparkles } from 'lucide-react';
 
 interface CogsLedgerProps {
   data: LedgerData | null;
@@ -14,9 +14,9 @@ export function CogsLedger({ data }: CogsLedgerProps) {
 
   if (!data) {
     return (
-      <div className="bg-[#0e1422] border border-slate-800 rounded-2xl p-6 animate-pulse">
-        <div className="h-6 w-48 bg-slate-800 rounded mb-4"></div>
-        <div className="h-24 bg-slate-900 rounded"></div>
+      <div className="glass-panel rounded-3xl p-6 animate-pulse">
+        <div className="h-6 w-48 bg-zinc-800/60 rounded mb-4"></div>
+        <div className="h-24 bg-zinc-800/30 rounded-xl"></div>
       </div>
     );
   }
@@ -26,59 +26,59 @@ export function CogsLedger({ data }: CogsLedgerProps) {
   const filteredItems = items.filter(item => {
     const name = item.item_name.toLowerCase();
     if (activeTab === 'plushies') return name.includes('plushie');
-    if (activeTab === 'flowers') return name.includes('flower');
+    if (activeTab === 'flowers') return name.includes('flower') || name.includes('heather') || name.includes('violet') || name.includes('blossom') || name.includes('peony') || name.includes('edelweiss');
     if (activeTab === 'drugs') return name.includes('xanax') || name.includes('drug') || name.includes('vicodin');
     return true;
   });
 
   return (
-    <div className="bg-[#0e1422] border border-slate-800/90 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+    <div className="glass-panel rounded-3xl p-6 sm:p-7 shadow-xl relative overflow-hidden transition-all">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-800/80 gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-lg bg-teal-500/10 border border-teal-500/30 text-teal-400">
-            <Plane className="w-5 h-5" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-white/[0.06] gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-400">
+            <Plane className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm font-bold uppercase tracking-wider text-white font-mono flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-white tracking-tight flex items-center gap-2">
               Itemized Travel & Bazaar Ledger (COGS)
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-zinc-400">
               Overseas import cost of goods sold, sales revenue, and inventory asset valuation
             </p>
           </div>
         </div>
 
         {/* Tab Filters */}
-        <div className="flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 p-1 rounded-lg text-xs font-mono">
+        <div className="flex items-center gap-1 bg-zinc-950/80 border border-white/[0.06] p-1 rounded-xl text-xs font-mono">
           <button
             onClick={() => setActiveTab('all')}
-            className={`px-2.5 py-1 rounded transition-all ${
-              activeTab === 'all' ? 'bg-teal-500/20 text-teal-300 font-semibold border border-teal-500/30' : 'text-slate-400 hover:text-slate-200'
+            className={`px-3 py-1 rounded-lg transition-all ${
+              activeTab === 'all' ? 'bg-teal-500/15 text-teal-300 font-medium border border-teal-500/20' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             All Items ({items.length})
           </button>
           <button
             onClick={() => setActiveTab('plushies')}
-            className={`px-2.5 py-1 rounded transition-all ${
-              activeTab === 'plushies' ? 'bg-teal-500/20 text-teal-300 font-semibold border border-teal-500/30' : 'text-slate-400 hover:text-slate-200'
+            className={`px-3 py-1 rounded-lg transition-all ${
+              activeTab === 'plushies' ? 'bg-teal-500/15 text-teal-300 font-medium border border-teal-500/20' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             Plushies
           </button>
           <button
             onClick={() => setActiveTab('flowers')}
-            className={`px-2.5 py-1 rounded transition-all ${
-              activeTab === 'flowers' ? 'bg-teal-500/20 text-teal-300 font-semibold border border-teal-500/30' : 'text-slate-400 hover:text-slate-200'
+            className={`px-3 py-1 rounded-lg transition-all ${
+              activeTab === 'flowers' ? 'bg-teal-500/15 text-teal-300 font-medium border border-teal-500/20' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             Flowers
           </button>
           <button
             onClick={() => setActiveTab('drugs')}
-            className={`px-2.5 py-1 rounded transition-all ${
-              activeTab === 'drugs' ? 'bg-teal-500/20 text-teal-300 font-semibold border border-teal-500/30' : 'text-slate-400 hover:text-slate-200'
+            className={`px-3 py-1 rounded-lg transition-all ${
+              activeTab === 'drugs' ? 'bg-teal-500/15 text-teal-300 font-medium border border-teal-500/20' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             Drugs
@@ -86,110 +86,118 @@ export function CogsLedger({ data }: CogsLedgerProps) {
         </div>
       </div>
 
-      {/* COGS Accounting Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-5">
-        <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
-          <span className="text-[11px] text-slate-400 font-mono">Total Revenue</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-white mt-0.5">
+      {/* Summary Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 mt-5">
+        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+          <span className="text-[11px] text-zinc-400 font-mono">Total Revenue</span>
+          <div className="text-base sm:text-lg font-mono font-bold text-white mt-1 tabular-nums">
             {formatCompactCurrency(summary.total_revenue)}
           </div>
-          <span className="text-[10px] text-slate-500 font-mono">Gross Bazaar Sales</span>
+          <span className="text-[10px] text-zinc-500 font-mono">Market Gross Sales</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
-          <span className="text-[11px] text-slate-400 font-mono">Realized COGS</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-slate-300 mt-0.5">
+        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+          <span className="text-[11px] text-zinc-400 font-mono">Realized COGS</span>
+          <div className="text-base sm:text-lg font-mono font-bold text-zinc-300 mt-1 tabular-nums">
             {formatCompactCurrency(summary.total_cogs)}
           </div>
-          <span className="text-[10px] text-slate-500 font-mono">Cost of units sold</span>
+          <span className="text-[10px] text-zinc-500 font-mono">Cost of units sold</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-900/40">
+        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-emerald-500/20">
           <span className="text-[11px] text-emerald-400 font-mono">Realized Profit</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-emerald-400 mt-0.5">
+          <div className="text-base sm:text-lg font-mono font-bold text-emerald-400 mt-1 tabular-nums">
             +{formatCompactCurrency(summary.total_realized_profit)}
           </div>
-          <span className="text-[10px] text-slate-400 font-mono">Rev - COGS - Fees</span>
+          <span className="text-[10px] text-zinc-500 font-mono">Rev - COGS - Fees</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-cyan-950/20 border border-cyan-900/40">
+        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-cyan-500/20">
           <span className="text-[11px] text-cyan-400 font-mono">In-Stock Valuation</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-cyan-400 mt-0.5">
+          <div className="text-base sm:text-lg font-mono font-bold text-cyan-400 mt-1 tabular-nums">
             {formatCompactCurrency(summary.total_in_stock_valuation)}
           </div>
-          <span className="text-[10px] text-slate-400 font-mono">Unsold Stock Asset</span>
+          <span className="text-[10px] text-zinc-500 font-mono">Unsold Stock Asset</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
-          <span className="text-[11px] text-slate-400 font-mono">Bazaar Fees Paid</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-slate-300 mt-0.5">
+        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+          <span className="text-[11px] text-zinc-400 font-mono">Market Fees Paid</span>
+          <div className="text-base sm:text-lg font-mono font-bold text-zinc-300 mt-1 tabular-nums">
             {formatCompactCurrency(summary.total_fees_paid)}
           </div>
-          <span className="text-[10px] text-slate-500 font-mono">Tax / transaction fees</span>
+          <span className="text-[10px] text-zinc-500 font-mono">Taxes & fees</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
-          <span className="text-[11px] text-slate-400 font-mono">Overall ROI %</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-emerald-400 mt-0.5">
+        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+          <span className="text-[11px] text-zinc-400 font-mono">Overall ROI %</span>
+          <div className="text-base sm:text-lg font-mono font-bold text-emerald-400 mt-1 tabular-nums">
             +{summary.overall_roi}%
           </div>
-          <span className="text-[10px] text-slate-500 font-mono">Profit / COGS</span>
+          <span className="text-[10px] text-zinc-500 font-mono">Profit / COGS</span>
         </div>
       </div>
 
-      {/* Itemized Table */}
-      <div className="mt-6 overflow-x-auto rounded-xl border border-slate-800">
+      {/* Table */}
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-white/[0.06]">
         <table className="w-full text-left font-mono text-xs">
-          <thead className="bg-slate-900/90 text-slate-400 border-b border-slate-800">
+          <thead className="bg-zinc-950/90 text-zinc-400 border-b border-white/[0.06]">
             <tr>
-              <th className="py-2.5 px-3">Item Name</th>
-              <th className="py-2.5 px-3">Origin</th>
-              <th className="py-2.5 px-3">Bought (Qty / Avg)</th>
-              <th className="py-2.5 px-3">Sold (Qty / Avg)</th>
-              <th className="py-2.5 px-3">Realized COGS</th>
-              <th className="py-2.5 px-3">Revenue</th>
-              <th className="py-2.5 px-3">Realized Profit</th>
-              <th className="py-2.5 px-3">ROI</th>
-              <th className="py-2.5 px-3">In-Stock Asset</th>
+              <th className="py-3 px-4 font-medium">Item Name</th>
+              <th className="py-3 px-4 font-medium">Origin</th>
+              <th className="py-3 px-4 font-medium">Bought (Qty / Avg)</th>
+              <th className="py-3 px-4 font-medium">Sold (Qty / Avg)</th>
+              <th className="py-3 px-4 font-medium">Realized COGS</th>
+              <th className="py-3 px-4 font-medium">Revenue</th>
+              <th className="py-3 px-4 font-medium">Realized Profit</th>
+              <th className="py-3 px-4 font-medium">ROI</th>
+              <th className="py-3 px-4 font-medium">In-Stock Valuation</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/60 bg-slate-950/40">
-            {filteredItems.map(item => (
-              <tr key={item.id} className="hover:bg-slate-900/50 transition-colors">
-                <td className="py-2.5 px-3 whitespace-nowrap font-semibold text-slate-200">
-                  {item.item_name}
-                </td>
-                <td className="py-2.5 px-3 whitespace-nowrap text-slate-400">
-                  {item.country}
-                </td>
-                <td className="py-2.5 px-3 whitespace-nowrap text-slate-300">
-                  <div>{item.qty_bought.toLocaleString()} pcs</div>
-                  <div className="text-[10px] text-slate-500">{formatCurrency(item.avg_buy_cost)} ea</div>
-                </td>
-                <td className="py-2.5 px-3 whitespace-nowrap text-slate-300">
-                  <div>{item.qty_sold.toLocaleString()} pcs</div>
-                  <div className="text-[10px] text-slate-500">{formatCurrency(item.avg_sell_price)} ea</div>
-                </td>
-                <td className="py-2.5 px-3 whitespace-nowrap text-slate-400">
-                  {formatCurrency(item.cogs)}
-                </td>
-                <td className="py-2.5 px-3 whitespace-nowrap font-medium text-white">
-                  {formatCurrency(item.total_revenue)}
-                </td>
-                <td className="py-2.5 px-3 whitespace-nowrap font-bold text-emerald-400">
-                  +{formatCurrency(item.realized_profit)}
-                </td>
-                <td className="py-2.5 px-3 whitespace-nowrap">
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
-                    +{item.roi_percent}%
-                  </span>
-                </td>
-                <td className="py-2.5 px-3 whitespace-nowrap">
-                  <div className="text-cyan-400 font-semibold">{formatCurrency(item.in_stock_valuation)}</div>
-                  <div className="text-[10px] text-slate-500">{item.in_stock_qty} in stock</div>
+          <tbody className="divide-y divide-white/[0.04] bg-zinc-900/20">
+            {filteredItems.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="text-center py-8 text-zinc-500">
+                  No inventory items matching this category yet.
                 </td>
               </tr>
-            ))}
+            ) : (
+              filteredItems.map(item => (
+                <tr key={item.id} className="hover:bg-white/[0.02] transition-colors">
+                  <td className="py-3 px-4 whitespace-nowrap font-medium text-white">
+                    {item.item_name}
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap text-zinc-400">
+                    {item.country}
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap text-zinc-300">
+                    <div>{item.qty_bought.toLocaleString()} pcs</div>
+                    <div className="text-[10px] text-zinc-500 tabular-nums">{formatCurrency(item.avg_buy_cost)} ea</div>
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap text-zinc-300">
+                    <div>{item.qty_sold.toLocaleString()} pcs</div>
+                    <div className="text-[10px] text-zinc-500 tabular-nums">{formatCurrency(item.avg_sell_price)} ea</div>
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap text-zinc-400 tabular-nums">
+                    {formatCurrency(item.cogs)}
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap font-medium text-white tabular-nums">
+                    {formatCurrency(item.total_revenue)}
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap font-bold text-emerald-400 tabular-nums">
+                    +{formatCurrency(item.realized_profit)}
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold tabular-nums">
+                      +{item.roi_percent}%
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <div className="text-cyan-400 font-semibold tabular-nums">{formatCurrency(item.in_stock_valuation)}</div>
+                    <div className="text-[10px] text-zinc-500 tabular-nums">{item.in_stock_qty} in stock</div>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
