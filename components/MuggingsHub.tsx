@@ -31,14 +31,14 @@ export function MuggingsHub({ data }: MuggingsHubProps) {
   });
 
   return (
-    <div className="glass-panel rounded-3xl p-6 sm:p-7 shadow-xl relative overflow-hidden transition-all">
+    <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden transition-all">
       {/* Background Soft Threat Glow */}
       <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-rose-500/[0.04] rounded-full blur-3xl pointer-events-none"></div>
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-white/[0.06] gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
+          <div className="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 shrink-0">
             <Skull className="w-4 h-4" />
           </div>
           <div>
@@ -50,10 +50,10 @@ export function MuggingsHub({ data }: MuggingsHubProps) {
         </div>
 
         {/* Filter Pills */}
-        <div className="flex items-center gap-1 bg-zinc-950/80 border border-white/[0.06] p-1 rounded-xl text-xs font-mono">
+        <div className="flex items-center gap-1 bg-zinc-950/80 border border-white/[0.06] p-1 rounded-xl text-xs font-mono overflow-x-auto no-scrollbar">
           <button
             onClick={() => setFilter('all')}
-            className={`px-3 py-1 rounded-lg transition-all ${
+            className={`px-2.5 sm:px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
               filter === 'all' ? 'bg-white/[0.08] text-white font-medium shadow-sm' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -61,7 +61,7 @@ export function MuggingsHub({ data }: MuggingsHubProps) {
           </button>
           <button
             onClick={() => setFilter('incoming')}
-            className={`px-3 py-1 rounded-lg transition-all ${
+            className={`px-2.5 sm:px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
               filter === 'incoming' ? 'bg-rose-500/15 text-rose-400 font-medium border border-rose-500/20' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -69,7 +69,7 @@ export function MuggingsHub({ data }: MuggingsHubProps) {
           </button>
           <button
             onClick={() => setFilter('outgoing')}
-            className={`px-3 py-1 rounded-lg transition-all ${
+            className={`px-2.5 sm:px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
               filter === 'outgoing' ? 'bg-emerald-500/15 text-emerald-400 font-medium border border-emerald-500/20' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -79,12 +79,12 @@ export function MuggingsHub({ data }: MuggingsHubProps) {
       </div>
 
       {/* Tally Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3.5 mt-5">
         {/* Total Lost */}
-        <div className="p-4 rounded-2xl bg-zinc-900/30 border border-rose-500/20">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-900/30 border border-rose-500/20">
           <div className="flex items-center justify-between text-xs font-mono text-rose-400 mb-1">
             <span className="flex items-center gap-1.5 font-medium">
-              <ShieldAlert className="w-3.5 h-3.5" /> Total Cash Lost
+              <ShieldAlert className="w-3.5 h-3.5 shrink-0" /> Total Cash Lost
             </span>
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/10 border border-rose-500/20">
               {summary.count_incoming} Incidents
@@ -97,10 +97,10 @@ export function MuggingsHub({ data }: MuggingsHubProps) {
         </div>
 
         {/* Total Won */}
-        <div className="p-4 rounded-2xl bg-zinc-900/30 border border-emerald-500/20">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-900/30 border border-emerald-500/20">
           <div className="flex items-center justify-between text-xs font-mono text-emerald-400 mb-1">
             <span className="flex items-center gap-1.5 font-medium">
-              <Swords className="w-3.5 h-3.5" /> Cash Plundered by You
+              <Swords className="w-3.5 h-3.5 shrink-0" /> Cash Plundered by You
             </span>
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
               {summary.count_outgoing} Hits
@@ -113,7 +113,7 @@ export function MuggingsHub({ data }: MuggingsHubProps) {
         </div>
 
         {/* Net P&L */}
-        <div className="p-4 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
           <div className="flex items-center justify-between text-xs font-mono text-zinc-400 mb-1">
             <span>Net Mugging P&L</span>
             <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${netPositive ? 'text-emerald-400 bg-emerald-500/10' : 'text-rose-400 bg-rose-500/10'}`}>

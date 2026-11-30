@@ -55,15 +55,15 @@ export function BankInvestmentCard({ investment }: BankInvestmentCardProps) {
   const currentProgressPercent = Math.min(100, Math.max(0, (elapsedSec / totalDuration) * 100));
 
   return (
-    <div className="glass-panel rounded-3xl p-6 sm:p-7 shadow-xl relative overflow-hidden transition-all">
+    <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden transition-all h-full flex flex-col justify-between">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-white/[0.06] gap-2.5">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+          <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
             <Landmark className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white tracking-tight flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-white tracking-tight flex items-center gap-2 flex-wrap">
               Torn City Bank Vault
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
                 {investment.duration_days}d Term
@@ -73,64 +73,66 @@ export function BankInvestmentCard({ investment }: BankInvestmentCardProps) {
           </div>
         </div>
 
-        {investment.is_matured ? (
-          <span className="flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Matured
-          </span>
-        ) : (
-          <span className="flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
-            <Timer className="w-3.5 h-3.5 animate-pulse" /> In Progress
-          </span>
-        )}
+        <div>
+          {investment.is_matured ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Matured
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+              <Timer className="w-3.5 h-3.5 animate-pulse" /> In Progress
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Figures Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mt-5">
-        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
-          <span className="text-xs text-zinc-400 font-medium">Principal Deposited</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-white mt-1 tabular-nums">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 my-auto py-4">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+          <span className="text-[11px] sm:text-xs text-zinc-400 font-medium block truncate">Principal Deposited</span>
+          <div className="text-sm sm:text-base lg:text-lg font-mono font-bold text-white mt-1 tabular-nums truncate">
             {formatCurrency(investment.principal)}
           </div>
-          <span className="text-[10px] text-zinc-500 font-mono">Principal Locked</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-500 font-mono block truncate">Principal Locked</span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
-          <span className="text-xs text-zinc-400 font-medium">Interest Yield</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-emerald-400 mt-1 tabular-nums">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+          <span className="text-[11px] sm:text-xs text-zinc-400 font-medium block truncate">Interest Yield</span>
+          <div className="text-sm sm:text-base lg:text-lg font-mono font-bold text-emerald-400 mt-1 tabular-nums truncate">
             +{investment.interest_rate}%
           </div>
-          <span className="text-[10px] text-zinc-500 font-mono">Merits Factor</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-500 font-mono block truncate">Merits Factor</span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
-          <span className="text-xs text-zinc-400 font-medium">Accrued Interest (Live)</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-emerald-400 mt-1 tabular-nums flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-            {formatCurrency(liveAccruedProfit)}
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+          <span className="text-[11px] sm:text-xs text-zinc-400 font-medium block truncate">Accrued Interest (Live)</span>
+          <div className="text-sm sm:text-base lg:text-lg font-mono font-bold text-emerald-400 mt-1 tabular-nums flex items-center gap-1 truncate">
+            <Sparkles className="w-3.5 h-3.5 text-emerald-400 animate-pulse shrink-0" />
+            <span>{formatCurrency(liveAccruedProfit)}</span>
           </div>
-          <span className="text-[10px] text-zinc-500 font-mono">of {formatCurrency(investment.expected_profit)}</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-500 font-mono block truncate">of {formatCurrency(investment.expected_profit)}</span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
-          <span className="text-xs text-zinc-400 font-medium">Total at Maturity</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-blue-300 mt-1 tabular-nums">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+          <span className="text-[11px] sm:text-xs text-zinc-400 font-medium block truncate">Total at Maturity</span>
+          <div className="text-sm sm:text-base lg:text-lg font-mono font-bold text-blue-300 mt-1 tabular-nums truncate">
             {formatCurrency(investment.total_at_maturity)}
           </div>
-          <span className="text-[10px] text-zinc-500 font-mono">Principal + Dividends</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-500 font-mono block truncate">Principal + Dividends</span>
         </div>
       </div>
 
       {/* Progress & Countdown */}
-      <div className="mt-5 p-4 rounded-2xl bg-zinc-950/60 border border-white/[0.06]">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5 font-mono text-xs">
-          <div className="flex items-center gap-2 text-zinc-300">
-            <Timer className="w-3.5 h-3.5 text-blue-400" />
-            <span>Countdown:</span>
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/60 border border-white/[0.06]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 mb-2 font-mono text-xs">
+          <div className="flex items-center gap-2 text-zinc-300 flex-wrap">
+            <Timer className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+            <span className="text-zinc-400">Countdown:</span>
             <span className="text-white font-semibold tabular-nums tracking-wider">
               {days}d {hours}h {minutes}m {seconds}s
             </span>
           </div>
-          <div className="text-blue-400 font-semibold tabular-nums">
+          <div className="text-blue-400 font-semibold tabular-nums text-left sm:text-right">
             {currentProgressPercent.toFixed(1)}% Completed
           </div>
         </div>

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { VaultData, api } from '../lib/api';
-import { formatCurrency, formatTornTimestamp } from '../lib/utils';
+import { formatCurrency, formatCompactCurrency, formatTornTimestamp } from '../lib/utils';
 import { Shield, ArrowDownLeft, ArrowUpRight, Edit3, Check, X } from 'lucide-react';
 
 interface VaultCardProps {
@@ -37,11 +37,11 @@ export function VaultCard({ data, onBalanceUpdated }: VaultCardProps) {
   };
 
   return (
-    <div className="glass-panel rounded-3xl p-6 sm:p-7 shadow-xl relative overflow-hidden transition-all">
+    <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden transition-all h-full flex flex-col justify-between">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
+      <div className="flex items-center justify-between pb-4 border-b border-white/[0.06] gap-2">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center text-pink-400">
+          <div className="w-9 h-9 rounded-xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center text-pink-400 shrink-0">
             <Shield className="w-4 h-4" />
           </div>
           <div>
@@ -77,7 +77,7 @@ export function VaultCard({ data, onBalanceUpdated }: VaultCardProps) {
                 value={balanceInput}
                 onChange={(e) => setBalanceInput(e.target.value)}
                 placeholder="e.g. 8544459"
-                className="w-28 px-2 py-0.5 bg-zinc-950 border border-pink-500/40 rounded-lg text-xs font-mono text-white focus:outline-none"
+                className="w-24 sm:w-28 px-2 py-0.5 bg-zinc-950 border border-pink-500/40 rounded-lg text-xs font-mono text-white focus:outline-none"
                 autoFocus
               />
               <button
@@ -106,9 +106,9 @@ export function VaultCard({ data, onBalanceUpdated }: VaultCardProps) {
       </div>
 
       {/* Transactions Feed */}
-      <div className="mt-4 space-y-2 max-h-[170px] overflow-y-auto pr-0.5">
+      <div className="my-auto py-3 space-y-2 overflow-y-auto max-h-[190px] pr-1">
         {transactions.length === 0 ? (
-          <p className="text-xs font-mono text-zinc-500 text-center py-5">No recent vault logs.</p>
+          <p className="text-xs font-mono text-zinc-500 text-center py-6">No recent vault logs.</p>
         ) : (
           transactions.slice(0, 5).map(tx => {
             const isDeposit = tx.action_type === 'deposit';
@@ -120,7 +120,7 @@ export function VaultCard({ data, onBalanceUpdated }: VaultCardProps) {
                 className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/30 border border-white/[0.05] text-xs font-mono"
               >
                 <div className="flex items-center gap-2">
-                  <div className={`p-1 rounded-lg border ${isDeposit ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/15 text-rose-400 border-rose-500/20'}`}>
+                  <div className={`p-1 rounded-lg border shrink-0 ${isDeposit ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/15 text-rose-400 border-rose-500/20'}`}>
                     {isDeposit ? <ArrowDownLeft className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
                   </div>
                   <div>
@@ -141,6 +141,20 @@ export function VaultCard({ data, onBalanceUpdated }: VaultCardProps) {
             );
           })
         )}
+      </div>
+
+      {/* Summary Footer */}
+      <div className="p-3 sm:p-3.5 rounded-2xl bg-zinc-950/60 border border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-zinc-400">
+        <div className="flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <span className="text-zinc-500">Deposits:</span>
+          <span className="text-emerald-400 font-semibold tabular-nums">{formatCompactCurrency(summary.total_deposited)}</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0"></span>
+          <span className="text-zinc-500">Withdrawals:</span>
+          <span className="text-rose-400 font-semibold tabular-nums">{formatCompactCurrency(summary.total_withdrawn)}</span>
+        </div>
       </div>
     </div>
   );

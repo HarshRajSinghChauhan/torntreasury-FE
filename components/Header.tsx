@@ -99,29 +99,29 @@ export function Header({ lastSynced, onSync, isSyncing, backendOnline, rateLimit
   return (
     <>
       <header className="border-b border-white/[0.06] bg-[#07090e]/80 backdrop-blur-xl sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-15 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Logo & Brand Identity */}
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 p-[1px] shadow-lg shadow-emerald-500/10">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 p-[1px] shadow-lg shadow-emerald-500/10 shrink-0">
               <div className="w-full h-full bg-[#080a10] rounded-[11px] flex items-center justify-center">
-                <span className="text-emerald-400 font-mono font-bold text-sm tracking-tight">TT</span>
+                <span className="text-emerald-400 font-mono font-bold text-xs sm:text-sm tracking-tight">TT</span>
               </div>
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-white tracking-tight text-sm">TornTreasury</span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.05] text-zinc-400 border border-white/[0.08]">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="font-semibold text-white tracking-tight text-xs sm:text-sm">TornTreasury</span>
+                <span className="text-[9px] sm:text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.05] text-zinc-400 border border-white/[0.08] hidden sm:inline-block">
                   v1.0
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-400 hidden sm:block">
+              <p className="text-[11px] text-zinc-400 hidden lg:block">
                 Personal Financial Operating System
               </p>
             </div>
           </div>
 
           {/* Right Header Widgets */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             {/* Dual Clocks Capsule */}
             <div className="hidden md:flex items-center gap-2.5 bg-zinc-900/60 border border-white/[0.07] px-3 py-1 rounded-full text-xs font-mono text-zinc-300">
               <Clock className="w-3.5 h-3.5 text-emerald-400" />
@@ -132,10 +132,10 @@ export function Header({ lastSynced, onSync, isSyncing, backendOnline, rateLimit
 
             {/* Rate Limit Pill */}
             <div
-              className={`flex items-center gap-2 px-2.5 py-1 rounded-full border text-xs font-mono transition-all ${rateColor}`}
+              className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-2.5 py-1 rounded-full border text-[11px] sm:text-xs font-mono transition-all ${rateColor}`}
               title={`Torn API Rate Limit: ${used}/${limit} calls in rolling 60s (${remaining} left).`}
             >
-              <Zap className="w-3 h-3" />
+              <Zap className="w-3 h-3 shrink-0" />
               <span className="tabular-nums font-semibold">{used}</span>
               <span className="text-zinc-500">/</span>
               <span className="text-zinc-400 tabular-nums">{limit}</span>
@@ -150,13 +150,13 @@ export function Header({ lastSynced, onSync, isSyncing, backendOnline, rateLimit
             {/* API Key Status Pill */}
             <button
               onClick={() => setShowSettings(true)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono border transition-all ${
+              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-mono border transition-all ${
                 keyStatus?.is_configured
                   ? 'bg-white/[0.03] hover:bg-white/[0.06] border-white/[0.08] text-zinc-300'
                   : 'bg-amber-500/10 border-amber-500/30 text-amber-400 animate-pulse'
               }`}
             >
-              <Key className="w-3 h-3 text-emerald-400" />
+              <Key className="w-3 h-3 text-emerald-400 shrink-0" />
               <span className="hidden sm:inline">
                 {keyStatus?.is_configured ? 'API Connected' : 'Add Key'}
               </span>
@@ -175,7 +175,7 @@ export function Header({ lastSynced, onSync, isSyncing, backendOnline, rateLimit
             <button
               onClick={onSync}
               disabled={isSyncing}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-800 text-zinc-950 font-semibold text-xs rounded-full transition-all shadow-lg shadow-emerald-500/20 active:scale-95 disabled:cursor-not-allowed"
+              className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-800 text-zinc-950 font-semibold text-[11px] sm:text-xs rounded-full transition-all shadow-lg shadow-emerald-500/20 active:scale-95 disabled:cursor-not-allowed"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
               <span>{isSyncing ? 'Syncing' : 'Sync'}</span>

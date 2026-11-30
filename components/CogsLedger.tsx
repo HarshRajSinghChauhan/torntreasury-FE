@@ -32,11 +32,11 @@ export function CogsLedger({ data }: CogsLedgerProps) {
   });
 
   return (
-    <div className="glass-panel rounded-3xl p-6 sm:p-7 shadow-xl relative overflow-hidden transition-all">
+    <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden transition-all">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-white/[0.06] gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-400">
+          <div className="w-9 h-9 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-400 shrink-0">
             <Plane className="w-4 h-4" />
           </div>
           <div>
@@ -50,10 +50,10 @@ export function CogsLedger({ data }: CogsLedgerProps) {
         </div>
 
         {/* Tab Filters */}
-        <div className="flex items-center gap-1 bg-zinc-950/80 border border-white/[0.06] p-1 rounded-xl text-xs font-mono">
+        <div className="flex items-center gap-1 bg-zinc-950/80 border border-white/[0.06] p-1 rounded-xl text-xs font-mono overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab('all')}
-            className={`px-3 py-1 rounded-lg transition-all ${
+            className={`px-2.5 sm:px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
               activeTab === 'all' ? 'bg-teal-500/15 text-teal-300 font-medium border border-teal-500/20' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -61,7 +61,7 @@ export function CogsLedger({ data }: CogsLedgerProps) {
           </button>
           <button
             onClick={() => setActiveTab('plushies')}
-            className={`px-3 py-1 rounded-lg transition-all ${
+            className={`px-2.5 sm:px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
               activeTab === 'plushies' ? 'bg-teal-500/15 text-teal-300 font-medium border border-teal-500/20' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -69,7 +69,7 @@ export function CogsLedger({ data }: CogsLedgerProps) {
           </button>
           <button
             onClick={() => setActiveTab('flowers')}
-            className={`px-3 py-1 rounded-lg transition-all ${
+            className={`px-2.5 sm:px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
               activeTab === 'flowers' ? 'bg-teal-500/15 text-teal-300 font-medium border border-teal-500/20' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -77,7 +77,7 @@ export function CogsLedger({ data }: CogsLedgerProps) {
           </button>
           <button
             onClick={() => setActiveTab('drugs')}
-            className={`px-3 py-1 rounded-lg transition-all ${
+            className={`px-2.5 sm:px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
               activeTab === 'drugs' ? 'bg-teal-500/15 text-teal-300 font-medium border border-teal-500/20' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -87,53 +87,53 @@ export function CogsLedger({ data }: CogsLedgerProps) {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 mt-5">
-        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
-          <span className="text-[11px] text-zinc-400 font-mono">Total Revenue</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-white mt-1 tabular-nums">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3.5 mt-5">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+          <span className="text-[10px] sm:text-[11px] text-zinc-400 font-mono block truncate">Total Revenue</span>
+          <div className="text-sm sm:text-base lg:text-lg font-mono font-bold text-white mt-1 tabular-nums truncate">
             {formatCompactCurrency(summary.total_revenue)}
           </div>
-          <span className="text-[10px] text-zinc-500 font-mono">Market Gross Sales</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-500 font-mono block truncate">Market Gross Sales</span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
-          <span className="text-[11px] text-zinc-400 font-mono">Realized COGS</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-zinc-300 mt-1 tabular-nums">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+          <span className="text-[10px] sm:text-[11px] text-zinc-400 font-mono block truncate">Realized COGS</span>
+          <div className="text-sm sm:text-base lg:text-lg font-mono font-bold text-zinc-300 mt-1 tabular-nums truncate">
             {formatCompactCurrency(summary.total_cogs)}
           </div>
-          <span className="text-[10px] text-zinc-500 font-mono">Cost of units sold</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-500 font-mono block truncate">Cost of units sold</span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-emerald-500/20">
-          <span className="text-[11px] text-emerald-400 font-mono">Realized Profit</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-emerald-400 mt-1 tabular-nums">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-zinc-900/30 border border-emerald-500/20">
+          <span className="text-[10px] sm:text-[11px] text-emerald-400 font-mono block truncate">Realized Profit</span>
+          <div className="text-sm sm:text-base lg:text-lg font-mono font-bold text-emerald-400 mt-1 tabular-nums truncate">
             +{formatCompactCurrency(summary.total_realized_profit)}
           </div>
-          <span className="text-[10px] text-zinc-500 font-mono">Rev - COGS - Fees</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-500 font-mono block truncate">Rev - COGS - Fees</span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-cyan-500/20">
-          <span className="text-[11px] text-cyan-400 font-mono">In-Stock Valuation</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-cyan-400 mt-1 tabular-nums">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-zinc-900/30 border border-cyan-500/20">
+          <span className="text-[10px] sm:text-[11px] text-cyan-400 font-mono block truncate">In-Stock Valuation</span>
+          <div className="text-sm sm:text-base lg:text-lg font-mono font-bold text-cyan-400 mt-1 tabular-nums truncate">
             {formatCompactCurrency(summary.total_in_stock_valuation)}
           </div>
-          <span className="text-[10px] text-zinc-500 font-mono">Unsold Stock Asset</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-500 font-mono block truncate">Unsold Stock Asset</span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
-          <span className="text-[11px] text-zinc-400 font-mono">Market Fees Paid</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-zinc-300 mt-1 tabular-nums">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+          <span className="text-[10px] sm:text-[11px] text-zinc-400 font-mono block truncate">Market Fees Paid</span>
+          <div className="text-sm sm:text-base lg:text-lg font-mono font-bold text-zinc-300 mt-1 tabular-nums truncate">
             {formatCompactCurrency(summary.total_fees_paid)}
           </div>
-          <span className="text-[10px] text-zinc-500 font-mono">Taxes & fees</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-500 font-mono block truncate">Taxes & fees</span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
-          <span className="text-[11px] text-zinc-400 font-mono">Overall ROI %</span>
-          <div className="text-base sm:text-lg font-mono font-bold text-emerald-400 mt-1 tabular-nums">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-zinc-900/30 border border-white/[0.06]">
+          <span className="text-[10px] sm:text-[11px] text-zinc-400 font-mono block truncate">Overall ROI %</span>
+          <div className="text-sm sm:text-base lg:text-lg font-mono font-bold text-emerald-400 mt-1 tabular-nums truncate">
             +{summary.overall_roi}%
           </div>
-          <span className="text-[10px] text-zinc-500 font-mono">Profit / COGS</span>
+          <span className="text-[9px] sm:text-[10px] text-zinc-500 font-mono block truncate">Profit / COGS</span>
         </div>
       </div>
 

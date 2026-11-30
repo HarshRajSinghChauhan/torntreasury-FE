@@ -60,3 +60,12 @@ body {
   border-color: rgba(16, 185, 129, 0.5);
   box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.15);
 }
+
+/* Hide scrollbar for clean horizontal tab bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

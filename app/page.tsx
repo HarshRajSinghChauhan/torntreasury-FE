@@ -146,9 +146,9 @@ export default function Home() {
       )}
 
       {/* Main Content Dashboard */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
         {/* Navigation Tabs Bar */}
-        <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-zinc-900/40 border border-white/[0.06] backdrop-blur-md overflow-x-auto">
+        <div className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-zinc-900/40 border border-white/[0.06] backdrop-blur-md overflow-x-auto no-scrollbar scroll-smooth">
           {navTabs.map(tab => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -156,7 +156,7 @@ export default function Home() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
+                className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-medium transition-all whitespace-nowrap shrink-0 ${
                   isActive
                     ? 'bg-white/[0.08] text-white shadow-sm font-semibold'
                     : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.03]'
@@ -171,13 +171,13 @@ export default function Home() {
 
         {/* Dynamic Views Based on Active Tab */}
         {activeTab === 'overview' && (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <NetWorthCard data={wealth} />
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
+              <div className="lg:col-span-2 flex flex-col">
                 <BankInvestmentCard investment={bank} />
               </div>
-              <div>
+              <div className="flex flex-col">
                 <VaultCard data={vault} onBalanceUpdated={loadAllData} />
               </div>
             </div>
@@ -188,12 +188,12 @@ export default function Home() {
         )}
 
         {activeTab === 'bank_vault' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2">
+          <div className="space-y-4 sm:space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
+              <div className="lg:col-span-2 flex flex-col">
                 <BankInvestmentCard investment={bank} />
               </div>
-              <div>
+              <div className="flex flex-col">
                 <VaultCard data={vault} onBalanceUpdated={loadAllData} />
               </div>
             </div>
@@ -202,21 +202,21 @@ export default function Home() {
         )}
 
         {activeTab === 'muggings' && (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <MuggingsHub data={muggings} />
             <CashFlowStream logs={logs.filter(l => l.category === 'Attacking' || l.category === 'Hospital')} />
           </div>
         )}
 
         {activeTab === 'ledger' && (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <CogsLedger data={ledger} />
             <CashFlowStream logs={logs.filter(l => l.category === 'Travel' || l.category === 'Item market' || l.category === 'Shops')} />
           </div>
         )}
 
         {activeTab === 'logs' && (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <CashFlowStream logs={logs} />
           </div>
         )}
