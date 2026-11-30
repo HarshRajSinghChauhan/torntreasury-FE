@@ -13,6 +13,7 @@ export function TreasuryProvider({ children }) {
   const [ledger, setLedger] = useState(null);
   const [vault, setVault] = useState(null);
   const [cayman, setCayman] = useState(null);
+  const [dashboardAnalytics, setDashboardAnalytics] = useState(null);
   const [logs, setLogs] = useState([]);
   const [keyStatus, setKeyStatus] = useState(null);
   const [rateLimit, setRateLimit] = useState(null);
@@ -25,7 +26,7 @@ export function TreasuryProvider({ children }) {
 
   const loadAllData = useCallback(async () => {
     try {
-      const [wealthRes, wealthHistoryRes, bankRes, muggingsRes, ledgerRes, vaultRes, caymanRes, logsRes, statusRes, rateRes] = await Promise.all([
+      const [wealthRes, wealthHistoryRes, bankRes, muggingsRes, ledgerRes, vaultRes, caymanRes, analyticsRes, logsRes, statusRes, rateRes] = await Promise.all([
         api.getWealthOverview().catch(e => { console.error('Wealth err:', e); return null; }),
         api.getWealthHistory(15).catch(() => []),
         api.getActiveBank().catch(e => { console.error('Bank err:', e); return null; }),
@@ -33,6 +34,7 @@ export function TreasuryProvider({ children }) {
         api.getLedger().catch(e => { console.error('Ledger err:', e); return null; }),
         api.getVault().catch(e => { console.error('Vault err:', e); return null; }),
         api.getCayman().catch(() => null),
+        api.getDashboardAnalytics().catch(() => null),
         api.getLogs().catch(e => { console.error('Logs err:', e); return []; }),
         api.getKeyStatus().catch(() => null),
         api.getRateLimit().catch(() => null)
@@ -48,6 +50,7 @@ export function TreasuryProvider({ children }) {
       if (ledgerRes) setLedger(ledgerRes);
       if (vaultRes) setVault(vaultRes);
       if (caymanRes) setCayman(caymanRes);
+      if (analyticsRes) setDashboardAnalytics(analyticsRes);
       if (logsRes) setLogs(logsRes);
       if (statusRes) {
         setKeyStatus(statusRes);
@@ -118,6 +121,7 @@ export function TreasuryProvider({ children }) {
         ledger,
         vault,
         cayman,
+        dashboardAnalytics,
         logs,
         keyStatus,
         rateLimit,
