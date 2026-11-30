@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export const NAV_ITEMS = [
-  { href: '/', label: 'Executive Overview', icon: LayoutDashboard },
+  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/bank-vault', label: 'Bank & Vault Reserves', icon: Landmark },
   { href: '/muggings', label: 'Mugging Defense', icon: Shield },
   { href: '/ledger', label: 'Travel & COGS Ledger', icon: Plane },
