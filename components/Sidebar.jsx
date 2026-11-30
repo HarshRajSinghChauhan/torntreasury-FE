@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export const NAV_ITEMS = [
-  { href: '/', label: 'Executive Overview', icon: LayoutDashboard },
+  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/bank-vault', label: 'Bank & Vault Reserves', icon: Landmark },
   { href: '/muggings', label: 'Mugging Defense', icon: Shield },
   { href: '/ledger', label: 'Travel & COGS Ledger', icon: Plane },
@@ -25,13 +25,30 @@ export const NAV_ITEMS = [
 export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile, backendOnline, keyStatus }) {
   const pathname = usePathname();
 
-  const renderNavLinks = (isCollapsed = false, onNavigate) => (
-    <nav className="flex-1 px-2.5 py-4 space-y-1.5 overflow-y-auto">
-      {!isCollapsed && (
-        <div className="px-3 pb-2 text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500">
-          Navigation
-        </div>
-      )}
+  const renderNavLinks = (isCollapsed = false, onNavigate, showCollapseBtn = false) => (
+    <nav className="flex-1 px-2.5 pt-3 pb-4 space-y-1.5 overflow-y-auto">
+      <div
+        className={`flex items-center pb-2 ${
+          isCollapsed ? 'justify-center px-1' : 'justify-between px-2.5'
+        }`}
+      >
+        {!isCollapsed && (
+          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+            Navigation
+          </span>
+        )}
+        {showCollapseBtn && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.07] text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white transition-colors"
+            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+          </button>
+        )}
+      </div>
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
         const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
@@ -101,20 +118,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
           collapsed ? 'w-[72px]' : 'w-64'
         }`}
       >
-        {/* Collapse Toggle */}
-        <div className={`flex items-center pt-3 px-3 ${collapsed ? 'justify-center' : 'justify-end'}`}>
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.07] text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white transition-colors"
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-
-        {renderNavLinks(collapsed)}
+        {renderNavLinks(collapsed, undefined, true)}
         {renderStatusFooter(collapsed)}
       </aside>
 
