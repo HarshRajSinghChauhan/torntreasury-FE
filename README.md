@@ -3,7 +3,7 @@
 Modern, tactical financial dashboard for TornTreasury — Personal Torn City Financial Operating System.
 
 ## Architecture
-- **Framework**: Next.js 14+ App Router (React 18, TypeScript)
+- **Framework**: Next.js 14+ App Router (React 18, JavaScript / JSX)
 - **Styling**: Tailwind CSS + Custom Cyberpunk Financial aesthetic
 - **Icons**: Lucide React
 - **Hosting**: Vercel
