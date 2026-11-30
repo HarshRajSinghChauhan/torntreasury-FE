@@ -67,18 +67,6 @@ export function AppShell({ children }) {
           </div>
         </main>
       </div>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-200 dark:border-white/[0.06] bg-white/60 dark:bg-[#07090e] py-6 text-center text-xs text-slate-500 dark:text-zinc-500 font-mono transition-colors">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div>
-            TornTreasury OS &bull; Personal Financial Sovereignty &bull; Single-User Encrypted Security
-          </div>
-          <div className="text-[11px] text-slate-400 dark:text-zinc-600">
-            Node.js/Express + PostgreSQL + Next.js App Router
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }
