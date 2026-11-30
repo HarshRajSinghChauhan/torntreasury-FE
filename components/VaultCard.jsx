@@ -113,7 +113,7 @@ export function VaultCard({ data, onBalanceUpdated }) {
         {transactions.length === 0 ? (
           <p className="text-xs font-mono text-slate-400 dark:text-zinc-500 text-center py-6">No recent vault logs.</p>
         ) : (
-          transactions.slice(0, 6).map(tx => {
+          transactions.map(tx => {
             const isDeposit = tx.action_type === 'deposit';
             const { tct } = formatTornTimestamp(tx.timestamp);
 
