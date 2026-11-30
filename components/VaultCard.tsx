@@ -120,7 +120,7 @@ export function VaultCard({ data, onBalanceUpdated }: VaultCardProps) {
                 className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/30 border border-white/[0.05] text-xs font-mono"
               >
                 <div className="flex items-center gap-2">
-                  <div className={`p-1 rounded-lg ${isDeposit ? 'bg-pink-500/15 text-pink-400' : 'bg-amber-500/15 text-amber-400'}`}>
+                  <div className={`p-1 rounded-lg border ${isDeposit ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/15 text-rose-400 border-rose-500/20'}`}>
                     {isDeposit ? <ArrowDownLeft className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
                   </div>
                   <div>
@@ -130,7 +130,7 @@ export function VaultCard({ data, onBalanceUpdated }: VaultCardProps) {
                 </div>
 
                 <div className="text-right">
-                  <span className={`font-bold tabular-nums ${isDeposit ? 'text-pink-400' : 'text-amber-400'}`}>
+                  <span className={`font-bold tabular-nums ${isDeposit ? 'text-emerald-400' : 'text-rose-400'}`}>
                     {isDeposit ? '+' : '-'}{formatCurrency(tx.amount)}
                   </span>
                   {tx.balance_after && (
