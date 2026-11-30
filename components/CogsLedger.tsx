@@ -26,7 +26,7 @@ export function CogsLedger({ data }: CogsLedgerProps) {
   const filteredItems = items.filter(item => {
     const name = item.item_name.toLowerCase();
     if (activeTab === 'plushies') return name.includes('plushie');
-    if (activeTab === 'flowers') return name.includes('flower') || name.includes('heather') || name.includes('violet') || name.includes('blossom') || name.includes('peony') || name.includes('edelweiss');
+    if (activeTab === 'flowers') return name.includes('flower') || name.includes('heather') || name.includes('violet') || name.includes('blossom') || name.includes('peony') || name.includes('edelweiss') || name.includes('orchid') || name.includes('rose') || name.includes('dahlia') || name.includes('crocus') || name.includes('tribulus');
     if (activeTab === 'drugs') return name.includes('xanax') || name.includes('drug') || name.includes('vicodin');
     return true;
   });
