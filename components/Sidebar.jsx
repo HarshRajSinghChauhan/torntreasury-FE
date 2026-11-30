@@ -8,6 +8,7 @@ import {
   Landmark,
   Shield,
   Plane,
+  Receipt,
   Activity,
   ChevronLeft,
   ChevronRight,
@@ -19,6 +20,7 @@ export const NAV_ITEMS = [
   { href: '/bank-vault', label: 'Bank & Vault Reserves', icon: Landmark },
   { href: '/muggings', label: 'Mugging Defense', icon: Shield },
   { href: '/ledger', label: 'Travel & COGS Ledger', icon: Plane },
+  { href: '/expenses', label: 'Expenses & Purchases', icon: Receipt },
   { href: '/audit-trail', label: 'Audit Trail', icon: Activity },
 ];
 
