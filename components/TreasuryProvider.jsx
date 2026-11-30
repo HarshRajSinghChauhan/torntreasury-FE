@@ -1,11 +1,14 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api } from '../lib/api';
+import { api, clearAuthToken, getAuthToken, setAuthToken } from '../lib/api';
 
 const TreasuryContext = createContext(null);
 
 export function TreasuryProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+
   const [wealth, setWealth] = useState(null);
   const [wealthHistory, setWealthHistory] = useState([]);
   const [bank, setBank] = useState(null);
@@ -14,6 +17,7 @@ export function TreasuryProvider({ children }) {
   const [vault, setVault] = useState(null);
   const [cayman, setCayman] = useState(null);
   const [dashboardAnalytics, setDashboardAnalytics] = useState(null);
+  const [expenses, setExpenses] = useState(null);
   const [logs, setLogs] = useState([]);
   const [keyStatus, setKeyStatus] = useState(null);
   const [rateLimit, setRateLimit] = useState(null);
@@ -24,9 +28,81 @@ export function TreasuryProvider({ children }) {
   const [lastSynced, setLastSynced] = useState(null);
   const [syncNotice, setSyncNotice] = useState(null);
 
+  const resetUserData = useCallback(() => {
+    setWealth(null);
+    setWealthHistory([]);
+    setBank(null);
+    setMuggings(null);
+    setLedger(null);
+    setVault(null);
+    setCayman(null);
+    setDashboardAnalytics(null);
+    setExpenses(null);
+    setLogs([]);
+    setKeyStatus(null);
+    setRateLimit(null);
+    setLastSynced(null);
+  }, []);
+
+  const logout = useCallback(() => {
+    clearAuthToken();
+    setUser(null);
+    resetUserData();
+    setBackendOnline(false);
+  }, [resetUserData]);
+
+  // Verify existing JWT token on initial load
+  useEffect(() => {
+    const token = getAuthToken();
+    if (!token) {
+      setAuthReady(true);
+      setLoading(false);
+      return;
+    }
+
+    api.getMe()
+      .then((res) => {
+        if (res?.user) {
+          setUser(res.user);
+          if (res.rate_limit) setRateLimit(res.rate_limit);
+        } else {
+          clearAuthToken();
+        }
+      })
+      .catch(() => {
+        clearAuthToken();
+      })
+      .finally(() => {
+        setAuthReady(true);
+      });
+  }, []);
+
+  // Listen for 401 unauthorized events from api.js
+  useEffect(() => {
+    const handleUnauth = () => {
+      logout();
+    };
+    window.addEventListener('tt:unauthorized', handleUnauth);
+    return () => window.removeEventListener('tt:unauthorized', handleUnauth);
+  }, [logout]);
+
   const loadAllData = useCallback(async () => {
+    if (!getAuthToken()) return;
     try {
-      const [wealthRes, wealthHistoryRes, bankRes, muggingsRes, ledgerRes, vaultRes, caymanRes, analyticsRes, logsRes, statusRes, rateRes] = await Promise.all([
+      const [
+        wealthRes,
+        wealthHistoryRes,
+        bankRes,
+        muggingsRes,
+        ledgerRes,
+        vaultRes,
+        caymanRes,
+        analyticsRes,
+        expensesRes,
+        logsRes,
+        statusRes,
+        rateRes
+      ] = await Promise.all([
         api.getWealthOverview().catch(e => { console.error('Wealth err:', e); return null; }),
         api.getWealthHistory(15).catch(() => []),
         api.getActiveBank().catch(e => { console.error('Bank err:', e); return null; }),
@@ -35,6 +111,7 @@ export function TreasuryProvider({ children }) {
         api.getVault().catch(e => { console.error('Vault err:', e); return null; }),
         api.getCayman().catch(() => null),
         api.getDashboardAnalytics().catch(() => null),
+        api.getExpenses().catch(e => { console.error('Expenses err:', e); return null; }),
         api.getLogs().catch(e => { console.error('Logs err:', e); return []; }),
         api.getKeyStatus().catch(() => null),
         api.getRateLimit().catch(() => null)
@@ -51,6 +128,7 @@ export function TreasuryProvider({ children }) {
       if (vaultRes) setVault(vaultRes);
       if (caymanRes) setCayman(caymanRes);
       if (analyticsRes) setDashboardAnalytics(analyticsRes);
+      if (expensesRes) setExpenses(expensesRes);
       if (logsRes) setLogs(logsRes);
       if (statusRes) {
         setKeyStatus(statusRes);
@@ -68,14 +146,22 @@ export function TreasuryProvider({ children }) {
     }
   }, []);
 
-  useEffect(() => {
+  const handleAuthenticated = useCallback((token, authUser) => {
+    setAuthToken(token);
+    setUser(authUser);
+    setLoading(true);
     loadAllData();
-    const interval = setInterval(loadAllData, 30000);
-    return () => clearInterval(interval);
   }, [loadAllData]);
 
   useEffect(() => {
-    if (!backendOnline) return;
+    if (!authReady || !user) return;
+    loadAllData();
+    const interval = setInterval(loadAllData, 30000);
+    return () => clearInterval(interval);
+  }, [authReady, user, loadAllData]);
+
+  useEffect(() => {
+    if (!backendOnline || !user) return;
     const rateInterval = setInterval(async () => {
       try {
         const rate = await api.getRateLimit();
@@ -85,9 +171,10 @@ export function TreasuryProvider({ children }) {
       }
     }, 10000);
     return () => clearInterval(rateInterval);
-  }, [backendOnline]);
+  }, [backendOnline, user]);
 
   const handleSync = useCallback(async () => {
+    if (!user) return;
     setIsSyncing(true);
     setSyncNotice(null);
     try {
@@ -109,11 +196,15 @@ export function TreasuryProvider({ children }) {
       setIsSyncing(false);
       setTimeout(() => setSyncNotice(null), 7000);
     }
-  }, [loadAllData]);
+  }, [user, loadAllData]);
 
   return (
     <TreasuryContext.Provider
       value={{
+        user,
+        authReady,
+        handleAuthenticated,
+        logout,
         wealth,
         wealthHistory,
         bank,
@@ -122,6 +213,7 @@ export function TreasuryProvider({ children }) {
         vault,
         cayman,
         dashboardAnalytics,
+        expenses,
         logs,
         keyStatus,
         rateLimit,
