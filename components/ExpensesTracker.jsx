@@ -40,6 +40,12 @@ const CHANNEL_STYLES = {
     bar: 'bg-violet-500',
     dot: 'bg-violet-500 dark:bg-violet-400',
   },
+  trade: {
+    label: 'Trades',
+    badge: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30',
+    bar: 'bg-emerald-500',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
+  },
   operating: {
     label: 'Upkeep & Tickets',
     badge: 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30',
