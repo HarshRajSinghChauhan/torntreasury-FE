@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Landmark,
   Shield,
+  Swords,
   Plane,
   Receipt,
   Activity,
@@ -18,6 +19,7 @@ import {
 export const NAV_ITEMS = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/bank-vault', label: 'Bank & Vault Reserves', icon: Landmark },
+  { href: '/war-hits', label: 'War Hits Tracker', icon: Swords },
   { href: '/muggings', label: 'Mugging Defense', icon: Shield },
   { href: '/ledger', label: 'Travel & COGS Ledger', icon: Plane },
   { href: '/expenses', label: 'Expenses & Purchases', icon: Receipt },
