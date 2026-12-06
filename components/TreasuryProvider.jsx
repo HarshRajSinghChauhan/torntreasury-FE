@@ -100,8 +100,7 @@ export function TreasuryProvider({ children }) {
         analyticsRes,
         expensesRes,
         logsRes,
-        statusRes,
-        rateRes
+        statusRes
       ] = await Promise.all([
         api.getWealthOverview().catch(e => { console.error('Wealth err:', e); return null; }),
         api.getWealthHistory(15).catch(() => []),
@@ -113,8 +112,7 @@ export function TreasuryProvider({ children }) {
         api.getDashboardAnalytics().catch(() => null),
         api.getExpenses().catch(e => { console.error('Expenses err:', e); return null; }),
         api.getLogs().catch(e => { console.error('Logs err:', e); return []; }),
-        api.getKeyStatus().catch(() => null),
-        api.getRateLimit().catch(() => null)
+        api.getKeyStatus().catch(() => null)
       ]);
 
       const isOnline = !!(wealthRes || statusRes || bankRes || muggingsRes);
@@ -134,7 +132,6 @@ export function TreasuryProvider({ children }) {
         setKeyStatus(statusRes);
         if (statusRes.rate_limit) setRateLimit(statusRes.rate_limit);
       }
-      if (rateRes) setRateLimit(rateRes);
 
       if (wealthRes?.timestamp) {
         setLastSynced(wealthRes.timestamp);
@@ -156,22 +153,13 @@ export function TreasuryProvider({ children }) {
   useEffect(() => {
     if (!authReady || !user) return;
     loadAllData();
-    const interval = setInterval(loadAllData, 30000);
+    // Poll every 5 minutes only when the tab is visible (manual Sync refreshes immediately)
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      loadAllData();
+    }, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, [authReady, user, loadAllData]);
-
-  useEffect(() => {
-    if (!backendOnline || !user) return;
-    const rateInterval = setInterval(async () => {
-      try {
-        const rate = await api.getRateLimit();
-        if (rate) setRateLimit(rate);
-      } catch {
-        // silent
-      }
-    }, 10000);
-    return () => clearInterval(rateInterval);
-  }, [backendOnline, user]);
 
   const handleSync = useCallback(async () => {
     if (!user) return;
