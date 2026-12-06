@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, clearAuthToken, getAuthToken, setAuthToken } from '../lib/api';
 
 const TreasuryContext = createContext(null);
@@ -18,6 +18,9 @@ export function TreasuryProvider({ children }) {
   const [cayman, setCayman] = useState(null);
   const [dashboardAnalytics, setDashboardAnalytics] = useState(null);
   const [expenses, setExpenses] = useState(null);
+  const [war, setWar] = useState(null);
+  const [selectedWarId, setSelectedWarId] = useState(null);
+  const selectedWarIdRef = useRef(null);
   const [logs, setLogs] = useState([]);
   const [keyStatus, setKeyStatus] = useState(null);
   const [rateLimit, setRateLimit] = useState(null);
@@ -38,6 +41,9 @@ export function TreasuryProvider({ children }) {
     setCayman(null);
     setDashboardAnalytics(null);
     setExpenses(null);
+    setWar(null);
+    setSelectedWarId(null);
+    selectedWarIdRef.current = null;
     setLogs([]);
     setKeyStatus(null);
     setRateLimit(null);
@@ -99,6 +105,7 @@ export function TreasuryProvider({ children }) {
         caymanRes,
         analyticsRes,
         expensesRes,
+        warRes,
         logsRes,
         statusRes
       ] = await Promise.all([
@@ -111,6 +118,7 @@ export function TreasuryProvider({ children }) {
         api.getCayman().catch(() => null),
         api.getDashboardAnalytics().catch(() => null),
         api.getExpenses().catch(e => { console.error('Expenses err:', e); return null; }),
+        api.getWarOverview(selectedWarIdRef.current).catch(e => { console.error('War err:', e); return null; }),
         api.getLogs().catch(e => { console.error('Logs err:', e); return []; }),
         api.getKeyStatus().catch(() => null)
       ]);
@@ -127,6 +135,7 @@ export function TreasuryProvider({ children }) {
       if (caymanRes) setCayman(caymanRes);
       if (analyticsRes) setDashboardAnalytics(analyticsRes);
       if (expensesRes) setExpenses(expensesRes);
+      if (warRes) setWar(warRes);
       if (logsRes) setLogs(logsRes);
       if (statusRes) {
         setKeyStatus(statusRes);
@@ -186,6 +195,18 @@ export function TreasuryProvider({ children }) {
     }
   }, [user, loadAllData]);
 
+  const selectWar = useCallback(async (warId) => {
+    selectedWarIdRef.current = warId;
+    setSelectedWarId(warId);
+    if (!getAuthToken()) return;
+    try {
+      const res = await api.getWarOverview(warId);
+      if (res) setWar(res);
+    } catch (err) {
+      console.error('War selection err:', err);
+    }
+  }, []);
+
   return (
     <TreasuryContext.Provider
       value={{
@@ -202,6 +223,9 @@ export function TreasuryProvider({ children }) {
         cayman,
         dashboardAnalytics,
         expenses,
+        war,
+        selectedWarId,
+        selectWar,
         logs,
         keyStatus,
         rateLimit,
