@@ -19,6 +19,7 @@ export function TreasuryProvider({ children }) {
   const [dashboardAnalytics, setDashboardAnalytics] = useState(null);
   const [expenses, setExpenses] = useState(null);
   const [war, setWar] = useState(null);
+  const [addiction, setAddiction] = useState(null);
   const [selectedWarId, setSelectedWarId] = useState(null);
   const selectedWarIdRef = useRef(null);
   const [logs, setLogs] = useState([]);
@@ -42,6 +43,7 @@ export function TreasuryProvider({ children }) {
     setDashboardAnalytics(null);
     setExpenses(null);
     setWar(null);
+    setAddiction(null);
     setSelectedWarId(null);
     selectedWarIdRef.current = null;
     setLogs([]);
@@ -106,6 +108,7 @@ export function TreasuryProvider({ children }) {
         analyticsRes,
         expensesRes,
         warRes,
+        addictionRes,
         logsRes,
         statusRes
       ] = await Promise.all([
@@ -119,6 +122,7 @@ export function TreasuryProvider({ children }) {
         api.getDashboardAnalytics().catch(() => null),
         api.getExpenses().catch(e => { console.error('Expenses err:', e); return null; }),
         api.getWarOverview(selectedWarIdRef.current).catch(e => { console.error('War err:', e); return null; }),
+        api.getAddiction().catch(() => null),
         api.getLogs().catch(e => { console.error('Logs err:', e); return []; }),
         api.getKeyStatus().catch(() => null)
       ]);
@@ -136,6 +140,7 @@ export function TreasuryProvider({ children }) {
       if (analyticsRes) setDashboardAnalytics(analyticsRes);
       if (expensesRes) setExpenses(expensesRes);
       if (warRes) setWar(warRes);
+      if (addictionRes) setAddiction(addictionRes);
       if (logsRes) setLogs(logsRes);
       if (statusRes) {
         setKeyStatus(statusRes);
@@ -207,6 +212,13 @@ export function TreasuryProvider({ children }) {
     }
   }, []);
 
+  const updateAddictionMitigation = useCallback(async (customPct) => {
+    if (!getAuthToken()) return null;
+    const res = await api.updateAddictionMitigation(customPct);
+    if (res) setAddiction(res);
+    return res;
+  }, []);
+
   return (
     <TreasuryContext.Provider
       value={{
@@ -224,6 +236,8 @@ export function TreasuryProvider({ children }) {
         dashboardAnalytics,
         expenses,
         war,
+        addiction,
+        updateAddictionMitigation,
         selectedWarId,
         selectWar,
         logs,
