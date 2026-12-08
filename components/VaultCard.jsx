@@ -32,13 +32,13 @@ export function VaultCard({ data, onBalanceUpdated }) {
   };
 
   return (
-    <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden transition-all h-full flex flex-col justify-between border-pink-200/80 dark:border-pink-500/20">
+    <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden transition-all h-full flex flex-col justify-between border-pink-200/80 dark:border-pink-500/20">
       {/* Subtle Pink Ambient Radial Glow */}
       <div className="absolute -top-16 -left-16 w-64 h-64 bg-pink-500/[0.10] dark:bg-pink-500/[0.12] rounded-full blur-3xl pointer-events-none"></div>
       <div className="absolute -bottom-20 -right-12 w-56 h-56 bg-rose-500/[0.06] dark:bg-rose-500/[0.06] rounded-full blur-3xl pointer-events-none"></div>
 
       {/* Header */}
-      <div className="relative flex items-start justify-between pb-4 border-b border-slate-200 dark:border-white/[0.07] gap-3">
+      <div className="relative flex flex-col sm:flex-row sm:items-start justify-between pb-4 border-b border-slate-200 dark:border-white/[0.07] gap-3">
         <div className="flex items-start gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-pink-50 dark:bg-pink-500/15 border border-pink-200 dark:border-pink-500/30 flex items-center justify-center text-pink-600 dark:text-pink-400 shrink-0 shadow-sm mt-0.5">
             <Shield className="w-4 h-4" />
@@ -54,8 +54,8 @@ export function VaultCard({ data, onBalanceUpdated }) {
         </div>
 
         {/* Current Balance Display or Inline Edit Form */}
-        <div className="text-right shrink-0">
-          <div className="flex items-center justify-end gap-1.5 mb-1">
+        <div className="text-left sm:text-right shrink-0 pl-13 sm:pl-0">
+          <div className="flex items-center sm:justify-end gap-1.5 mb-1">
             <span className="text-[10px] text-slate-500 dark:text-zinc-400 uppercase font-mono tracking-wider">
               Vault Balance
             </span>
@@ -74,30 +74,30 @@ export function VaultCard({ data, onBalanceUpdated }) {
           </div>
 
           {isEditing ? (
-            <form onSubmit={handleSaveBalance} className="flex items-center gap-1 mt-1">
+            <form onSubmit={handleSaveBalance} className="flex items-center gap-1.5 mt-1">
               <input
                 type="text"
                 value={balanceInput}
                 onChange={(e) => setBalanceInput(e.target.value)}
                 placeholder="e.g. 8544459"
-                className="w-24 sm:w-28 px-2 py-0.5 bg-white dark:bg-zinc-950 border border-pink-400 dark:border-pink-500/40 rounded-lg text-xs font-mono text-slate-900 dark:text-white focus:outline-none"
+                className="w-36 sm:w-32 px-2.5 py-1 bg-white dark:bg-zinc-950 border border-pink-400 dark:border-pink-500/40 rounded-lg text-base sm:text-xs font-mono text-slate-900 dark:text-white focus:outline-none"
                 autoFocus
               />
               <button
                 type="submit"
                 disabled={saving}
-                className="p-1 rounded bg-pink-600 hover:bg-pink-500 text-white"
+                className="p-1.5 sm:p-1 rounded bg-pink-600 hover:bg-pink-500 text-white"
                 title="Save"
               >
-                <Check className="w-3 h-3" />
+                <Check className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
               </button>
               <button
                 type="button"
                 onClick={() => setIsEditing(false)}
-                className="p-1 rounded bg-slate-200 hover:bg-slate-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-400"
+                className="p-1.5 sm:p-1 rounded bg-slate-200 hover:bg-slate-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-400"
                 title="Cancel"
               >
-                <X className="w-3 h-3" />
+                <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
               </button>
             </form>
           ) : (
@@ -163,7 +163,7 @@ export function VaultCard({ data, onBalanceUpdated }) {
       </div>
 
       {/* Summary Footer */}
-      <div className="relative p-3 sm:p-3.5 rounded-2xl bg-slate-100/90 dark:bg-[#090d16]/85 border border-slate-200/80 dark:border-white/[0.07] flex items-center justify-between gap-2 text-[11px] font-mono text-slate-600 dark:text-zinc-400">
+      <div className="relative p-3 sm:p-3.5 rounded-2xl bg-slate-100/90 dark:bg-[#090d16]/85 border border-slate-200/80 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-600 dark:text-zinc-400">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 shrink-0"></span>
           <span className="text-slate-500 dark:text-zinc-400">Deposits:</span>
