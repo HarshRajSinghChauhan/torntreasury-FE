@@ -140,10 +140,10 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
   };
 
   // SVG 14-day AP Chart geometry
-  const svgW = 640;
+  const svgW = 500;
   const svgH = 200;
-  const padL = 42;
-  const padR = 20;
+  const padL = 38;
+  const padR = 16;
   const padT = 22;
   const padB = 30;
   const plotW = svgW - padL - padR;
@@ -186,7 +186,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Main Overview Card */}
-      <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden transition-all border-amber-200/80 dark:border-amber-500/20">
+      <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden transition-all border-amber-200/80 dark:border-amber-500/20">
         <div className="absolute -top-16 -left-16 w-72 h-72 bg-amber-500/[0.08] dark:bg-amber-500/[0.10] rounded-full blur-3xl pointer-events-none"></div>
         <div className="absolute -bottom-24 right-1/4 w-72 h-72 bg-rose-500/[0.05] dark:bg-rose-500/[0.05] rounded-full blur-3xl pointer-events-none"></div>
 
@@ -213,15 +213,15 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
           </div>
 
           {/* Mitigation Selector */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-400">
+          <div className="flex flex-col xs:flex-row xs:items-center gap-1.5 xs:gap-2 w-full lg:w-auto">
+            <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-400 shrink-0">
               Mitigation ({sourceLabelMap[calibration_source] || 'Auto'}):
             </span>
             <select
               value={custom_mitigation_pct !== null && custom_mitigation_pct !== undefined ? String(custom_mitigation_pct) : 'auto'}
               onChange={(e) => handleMitigationSelect(e.target.value)}
               disabled={savingMitigation}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#090d16] border border-slate-200 dark:border-white/[0.1] text-xs font-mono text-slate-800 dark:text-zinc-200 focus:outline-none focus:border-amber-500/50"
+              className="w-full xs:w-auto px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#090d16] border border-slate-200 dark:border-white/[0.1] text-base sm:text-xs font-mono text-slate-800 dark:text-zinc-200 focus:outline-none focus:border-amber-500/50"
             >
               <option value="auto">Auto ({effective_mitigation_pct}%)</option>
               <option value="0">0% (Base: 35 Xan / 20 XTC)</option>
@@ -237,8 +237,8 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
         {/* 4 KPI Cards */}
         <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-5">
           {/* Card 1: Current AP */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50/90 to-white dark:from-amber-500/[0.12] dark:via-amber-500/[0.04] dark:to-[#0d111d]/80 border border-amber-200/90 dark:border-amber-500/25">
-            <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50/90 to-white dark:from-amber-500/[0.12] dark:via-amber-500/[0.04] dark:to-[#0d111d]/80 border border-amber-200/90 dark:border-amber-500/25 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
               <span className="text-xs font-mono text-amber-700 dark:text-amber-300 flex items-center gap-1.5 font-medium">
                 <HeartPulse className="w-3.5 h-3.5 shrink-0" /> Current Addiction
               </span>
@@ -257,8 +257,8 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
           </div>
 
           {/* Card 2: Job Points Planner */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/90 to-white dark:from-emerald-500/[0.12] dark:via-emerald-500/[0.04] dark:to-[#0d111d]/80 border border-emerald-200/90 dark:border-emerald-500/25">
-            <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/90 to-white dark:from-emerald-500/[0.12] dark:via-emerald-500/[0.04] dark:to-[#0d111d]/80 border border-emerald-200/90 dark:border-emerald-500/25 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
               <span className="text-xs font-mono text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5 font-medium">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" /> Company JP Available
               </span>
@@ -275,8 +275,8 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
           </div>
 
           {/* Card 3: Daily Decay & Burn Rate */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-50/90 to-white dark:from-sky-500/[0.12] dark:via-sky-500/[0.04] dark:to-[#0d111d]/80 border border-sky-200/90 dark:border-sky-500/25">
-            <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-50/90 to-white dark:from-sky-500/[0.12] dark:via-sky-500/[0.04] dark:to-[#0d111d]/80 border border-sky-200/90 dark:border-sky-500/25 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
               <span className="text-xs font-mono text-sky-700 dark:text-sky-300 flex items-center gap-1.5 font-medium">
                 <Timer className="w-3.5 h-3.5 shrink-0" /> Next Decay (-20 AP)
               </span>
@@ -372,18 +372,18 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 shrink-0 font-mono text-center">
-              <div className="px-3 py-2 rounded-xl bg-white/80 dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.07]">
-                <div className="text-[10px] text-slate-500 dark:text-zinc-400">After JP</div>
-                <div className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">{apAfterSimJp} AP</div>
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 shrink-0 font-mono text-center">
+              <div className="px-2 sm:px-3 py-2 rounded-xl bg-white/80 dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.07]">
+                <div className="text-[9.5px] sm:text-[10px] text-slate-500 dark:text-zinc-400 truncate">After JP</div>
+                <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white tabular-nums">{apAfterSimJp} AP</div>
               </div>
-              <div className="px-3 py-2 rounded-xl bg-white/80 dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.07]">
-                <div className="text-[10px] text-slate-500 dark:text-zinc-400">After 03:30 Decay</div>
-                <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{apAfterSimAndDecay} AP</div>
+              <div className="px-2 sm:px-3 py-2 rounded-xl bg-white/80 dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.07]">
+                <div className="text-[9.5px] sm:text-[10px] text-slate-500 dark:text-zinc-400 truncate">After Decay</div>
+                <div className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{apAfterSimAndDecay} AP</div>
               </div>
-              <div className="px-3 py-2 rounded-xl bg-white/80 dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.07]">
-                <div className="text-[10px] text-slate-500 dark:text-zinc-400">Xanax &lt; 100 AP</div>
-                <div className="text-sm font-bold text-sky-600 dark:text-sky-400 tabular-nums">{xanaxCapacityUntil100} doses</div>
+              <div className="px-2 sm:px-3 py-2 rounded-xl bg-white/80 dark:bg-zinc-900/70 border border-slate-200 dark:border-white/[0.07]">
+                <div className="text-[9.5px] sm:text-[10px] text-slate-500 dark:text-zinc-400 truncate">Xan &lt; 100</div>
+                <div className="text-xs sm:text-sm font-bold text-sky-600 dark:text-sky-400 tabular-nums">{xanaxCapacityUntil100} doses</div>
               </div>
             </div>
           </div>
@@ -392,7 +392,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
 
       {/* Switzerland Rehab & Xanax Planner */}
       {rehab_planner && (
-        <div className="glass-panel rounded-3xl p-5 sm:p-6 shadow-xl relative overflow-hidden border-slate-200 dark:border-white/[0.08]">
+        <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xl relative overflow-hidden border-slate-200 dark:border-white/[0.08]">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-white/[0.07]">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/25 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
@@ -434,7 +434,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
                 value={String(rehab_planner.rehab_threshold_ap || 100)}
                 disabled={savingPlan}
                 onChange={(e) => handlePlanSettingChange({ rehab_threshold_ap: Number(e.target.value) })}
-                className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#090d16] border border-slate-200 dark:border-white/[0.1] text-xs font-mono text-slate-800 dark:text-zinc-200 focus:outline-none focus:border-indigo-500/50"
+                className="w-full xs:w-auto px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#090d16] border border-slate-200 dark:border-white/[0.1] text-base sm:text-xs font-mono text-slate-800 dark:text-zinc-200 focus:outline-none focus:border-indigo-500/50"
               >
                 <option value="50">Target &lt; 50 AP</option>
                 <option value="100">Target &lt; 100 AP (Brain)</option>
@@ -495,7 +495,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
 
             {/* Next Scheduled Rehab for Active Plan */}
             <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 to-white dark:from-indigo-500/[0.12] dark:via-indigo-500/[0.04] dark:to-[#0d111d]/80 border border-indigo-200/90 dark:border-indigo-500/25 font-mono md:col-span-2">
-              <div className="flex items-center justify-between gap-2 mb-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                 <span className="text-[11px] text-indigo-700 dark:text-indigo-300 uppercase tracking-wider flex items-center gap-1.5 font-semibold">
                   <Calendar className="w-3.5 h-3.5" />
                   Next Rehab Plan ({rehab_planner.planned_xan_per_day} Xan/day • {rehab_planner.active_plan?.net_daily_ap >= 0 ? '+' : ''}{rehab_planner.active_plan?.net_daily_ap} net AP/day)
@@ -530,7 +530,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
                       After {rehab_planner.active_plan.next_rehab.doses_remaining_from_now} more Xanax (~{rehab_planner.active_plan.next_rehab.projected_ap} AP) • Leaves {rehab_planner.active_plan.next_rehab.rehab.smart_clear.ap_after} AP for decay
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-left sm:text-right shrink-0">
                     <div className="text-sm font-bold text-indigo-700 dark:text-indigo-300 tabular-nums">
                       Est. {formatCompactCurrency(rehab_planner.active_plan.next_rehab.rehab.smart_clear.total_cost)}
                     </div>
@@ -547,8 +547,72 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
             </div>
           </div>
 
-          {/* 1 / 2 / 3 Xan/day Comparison Strip */}
-          <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08]">
+          {/* 1 / 2 / 3 Xan/day Comparison Strip (Mobile Cards) */}
+          <div className="mt-4 space-y-2 md:hidden">
+            {(rehab_planner.scenarios || []).map((sc) => {
+              const isActive = sc.xan_per_day === rehab_planner.planned_xan_per_day;
+              const nr = sc.next_rehab;
+              return (
+                <button
+                  key={sc.xan_per_day}
+                  type="button"
+                  onClick={() => handlePlanSettingChange({ planned_xan_per_day: sc.xan_per_day })}
+                  className={`w-full text-left p-3 rounded-2xl border font-mono text-xs transition-all ${
+                    isActive
+                      ? 'bg-indigo-50/80 dark:bg-indigo-500/[0.10] border-indigo-300 dark:border-indigo-500/35'
+                      : 'bg-white/60 dark:bg-[#0c101b]/70 border-slate-200 dark:border-white/[0.08]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <span>{sc.xan_per_day} Xan/day</span>
+                      {isActive && (
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">
+                          ACTIVE
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-bold text-slate-900 dark:text-white tabular-nums">
+                      {sc.sustainable
+                        ? '$0'
+                        : nr
+                          ? formatCompactCurrency(nr.rehab.smart_clear.total_cost)
+                          : formatCompactCurrency(sc.day_7.rehab.smart_clear.total_cost)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-slate-500 dark:text-zinc-400">
+                    <span>{sc.xan_remaining_today} left today</span>
+                    <span className={sc.net_daily_ap <= 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-amber-600 dark:text-amber-400 font-semibold'}>
+                      {sc.net_daily_ap >= 0 ? `+${sc.net_daily_ap}` : sc.net_daily_ap} AP/d
+                    </span>
+                    <span>
+                      Hits {rehab_planner.rehab_threshold_ap}:{' '}
+                      <strong className="text-slate-700 dark:text-zinc-200">
+                        {sc.sustainable
+                          ? 'Never'
+                          : nr
+                            ? (nr.days_until === 0 ? 'Today' : `${nr.days_until}d`)
+                            : '> 60d'}
+                      </strong>
+                    </span>
+                    <span>
+                      Sessions:{' '}
+                      <strong className="text-slate-700 dark:text-zinc-200">
+                        {sc.sustainable
+                          ? '0'
+                          : nr
+                            ? `${nr.rehab.smart_clear.sessions} smart`
+                            : `${sc.day_7.rehab.smart_clear.sessions} @7d`}
+                      </strong>
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 1 / 2 / 3 Xan/day Comparison Strip (Desktop Table) */}
+          <div className="mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08]">
             <table className="w-full text-left font-mono text-xs">
               <thead className="bg-slate-100/95 dark:bg-[#090d16]/95 text-slate-600 dark:text-zinc-400 border-b border-slate-200 dark:border-white/[0.08]">
                 <tr>
@@ -621,10 +685,10 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
       )}
 
       {/* 14-Day AP Trajectory Chart */}
-      <div className="glass-panel rounded-3xl p-5 sm:p-6 shadow-xl relative overflow-hidden border-slate-200 dark:border-white/[0.08]">
+      <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xl relative overflow-hidden border-slate-200 dark:border-white/[0.08]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-white/[0.07]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/25 flex items-center justify-center text-amber-600 dark:text-amber-400">
+            <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/25 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
               <TrendingDown className="w-4 h-4" />
             </div>
             <div>
@@ -637,14 +701,14 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
             </div>
           </div>
           {activeDay && (
-            <div className="text-xs font-mono px-3 py-1 rounded-full bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-zinc-300 tabular-nums">
+            <div className="text-[11px] sm:text-xs font-mono px-3 py-1 rounded-full bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-zinc-300 tabular-nums self-start sm:self-auto">
               {activeDay.label}: <strong>{activeDay.end_ap} AP</strong> &bull; +{activeDay.ap_gained} drug AP &bull; -{activeDay.jp_used} JP
             </div>
           )}
         </div>
 
         <div className="mt-3">
-          <svg viewBox={`0 0 ${svgW} ${svgH}`} className="w-full h-auto select-none overflow-visible">
+          <svg viewBox={`0 0 ${svgW} ${svgH}`} className="w-full h-auto select-none">
             <defs>
               <linearGradient id="apHistoryFill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.32" />
@@ -667,7 +731,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
                     strokeDasharray={t === 0 ? undefined : '3 3'}
                     strokeWidth="1"
                   />
-                  <text x={padL - 8} y={y + 3} textAnchor="end" className="fill-slate-400 dark:fill-zinc-500 text-[9px] font-mono">
+                  <text x={padL - 8} y={y + 3} textAnchor="end" className="fill-slate-400 dark:fill-zinc-500 text-[10px] sm:text-[9px] font-mono">
                     {val}
                   </text>
                 </g>
@@ -714,6 +778,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
                   className="cursor-pointer"
                   onMouseEnter={() => setHoveredDayIdx(idx)}
                   onMouseLeave={() => setHoveredDayIdx(null)}
+                  onClick={() => setHoveredDayIdx(idx === hoveredDayIdx ? null : idx)}
                 >
                   <rect x={pt.x - hitW / 2} y={padT} width={hitW} height={plotH + 22} fill="transparent" />
                   <circle
@@ -726,9 +791,9 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
                   />
                   <text
                     x={pt.x}
-                    y={Math.max(12, pt.y - 8)}
+                    y={Math.max(13, pt.y - 8)}
                     textAnchor="middle"
-                    className={`text-[8.5px] font-mono ${isActive ? 'fill-amber-600 dark:fill-amber-300 font-bold' : 'fill-slate-500 dark:fill-zinc-400'}`}
+                    className={`text-[9.5px] sm:text-[8.5px] font-mono ${isActive ? 'fill-amber-600 dark:fill-amber-300 font-bold' : 'fill-slate-500 dark:fill-zinc-400'}`}
                   >
                     {pt.day.end_ap}
                   </text>
@@ -737,7 +802,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
                       x={pt.x}
                       y={svgH - 10}
                       textAnchor="middle"
-                      className={`text-[8.5px] font-mono ${isActive ? 'fill-slate-900 dark:fill-white font-semibold' : 'fill-slate-400 dark:fill-zinc-500'}`}
+                      className={`text-[9.5px] sm:text-[8.5px] font-mono ${isActive ? 'fill-slate-900 dark:fill-white font-semibold' : 'fill-slate-400 dark:fill-zinc-500'}`}
                     >
                       {pt.day.label}
                     </text>
@@ -750,7 +815,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
       </div>
 
       {/* Chronological Event Log */}
-      <div className="glass-panel rounded-3xl p-5 sm:p-6 shadow-xl border-slate-200 dark:border-white/[0.08]">
+      <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xl border-slate-200 dark:border-white/[0.08]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-white/[0.07]">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -784,7 +849,57 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
           </div>
         </div>
 
-        <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08] max-h-[380px]">
+        {/* Mobile Cards */}
+        <div className="mt-4 space-y-2 md:hidden max-h-[420px] overflow-y-auto pr-0.5">
+          {filteredEvents.length === 0 ? (
+            <div className="text-center py-8 text-slate-400 dark:text-zinc-500 font-mono text-xs rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/60 dark:bg-[#0c101b]/70">
+              No addiction events found in this filter.
+            </div>
+          ) : (
+            filteredEvents.map((ev) => {
+              const { tct, local } = formatTornTimestamp(ev.timestamp);
+              const isPositive = ev.ap_delta > 0;
+              return (
+                <div
+                  key={ev.id}
+                  className="p-3 rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/70 dark:bg-[#0c101b]/80 font-mono text-xs space-y-1.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap font-medium text-slate-900 dark:text-white">
+                        {ev.type === 'overdose' && <AlertTriangle className="w-3.5 h-3.5 text-rose-500 shrink-0" />}
+                        <span>{ev.label}</span>
+                        {ev.is_anchor && (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/25 font-bold">
+                            VERIFIED
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10.5px] text-slate-500 dark:text-zinc-400 truncate mt-0.5">
+                        {ev.detail}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className={`font-bold tabular-nums ${isPositive ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                        {isPositive ? '+' : ''}{ev.ap_delta} AP
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-zinc-400 tabular-nums">
+                        After: <strong className="text-slate-900 dark:text-white">{ev.ap_after} AP</strong>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="pt-1.5 border-t border-slate-200/70 dark:border-white/[0.05] text-[10px] text-slate-400 dark:text-zinc-500 flex items-center justify-between gap-2">
+                    <span className="truncate">{tct}</span>
+                    <span className="truncate">{local}</span>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08] max-h-[380px]">
           <table className="w-full text-left font-mono text-xs">
             <thead className="bg-slate-100/95 dark:bg-[#090d16]/95 text-slate-600 dark:text-zinc-400 border-b border-slate-200 dark:border-white/[0.08] sticky top-0">
               <tr>

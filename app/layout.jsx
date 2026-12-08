@@ -8,6 +8,12 @@ export const metadata = {
   description: 'Every Single Penny. Every Single Mug. Complete Financial Sovereignty in Torn City.',
 };
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
 const themeInitScript = `
   (function() {
     try {

@@ -50,7 +50,7 @@ export function BankInvestmentCard({ investment }) {
   const currentProgressPercent = Math.min(100, Math.max(0, (elapsedSec / totalDuration) * 100));
 
   return (
-    <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden transition-all h-full flex flex-col justify-between border-blue-200/80 dark:border-blue-500/20">
+    <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden transition-all h-full flex flex-col justify-between border-blue-200/80 dark:border-blue-500/20">
       {/* Subtle Blue Ambient Radial Glow */}
       <div className="absolute -top-20 -left-20 w-72 h-72 bg-blue-500/[0.10] dark:bg-blue-500/[0.12] rounded-full blur-3xl pointer-events-none"></div>
       <div className="absolute -bottom-24 right-1/4 w-64 h-64 bg-cyan-500/[0.06] dark:bg-cyan-500/[0.05] rounded-full blur-3xl pointer-events-none"></div>
@@ -86,44 +86,44 @@ export function BankInvestmentCard({ investment }) {
       </div>
 
       {/* Figures Grid */}
-      <div className="relative grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 my-auto py-5">
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/90 dark:bg-[#0d1424]/75 border border-slate-200/80 dark:border-white/[0.08] hover:border-blue-300 dark:hover:border-blue-500/30 transition-colors">
+      <div className="relative grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3.5 my-auto py-4 sm:py-5">
+        <div className="p-3 sm:p-4 rounded-2xl bg-slate-50/90 dark:bg-[#0d1424]/75 border border-slate-200/80 dark:border-white/[0.08] hover:border-blue-300 dark:hover:border-blue-500/30 transition-colors min-w-0">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] sm:text-xs text-slate-500 dark:text-zinc-400 font-medium truncate">Principal Deposited</span>
             <Lock className="w-3.5 h-3.5 text-blue-500/70 dark:text-blue-400/70 shrink-0" />
           </div>
-          <div className="text-base sm:text-lg lg:text-xl font-mono font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums truncate">
+          <div className="text-sm sm:text-lg lg:text-xl font-mono font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums truncate">
             {formatCurrency(investment.principal)}
           </div>
           <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-mono block truncate mt-1">Principal Locked</span>
         </div>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/90 dark:bg-[#0d1424]/75 border border-slate-200/80 dark:border-white/[0.08] hover:border-emerald-300 dark:hover:border-emerald-500/30 transition-colors">
+        <div className="p-3 sm:p-4 rounded-2xl bg-slate-50/90 dark:bg-[#0d1424]/75 border border-slate-200/80 dark:border-white/[0.08] hover:border-emerald-300 dark:hover:border-emerald-500/30 transition-colors min-w-0">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] sm:text-xs text-slate-500 dark:text-zinc-400 font-medium truncate">Interest Yield</span>
             <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
           </div>
-          <div className="text-base sm:text-lg lg:text-xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 tabular-nums truncate">
+          <div className="text-sm sm:text-lg lg:text-xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 tabular-nums truncate">
             +{investment.interest_rate}%
           </div>
           <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-mono block truncate mt-1">Merits Factor</span>
         </div>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/50 dark:bg-[#0d1822]/80 border border-emerald-200/80 dark:border-emerald-500/20 hover:border-emerald-300 dark:hover:border-emerald-500/35 transition-colors">
+        <div className="p-3 sm:p-4 rounded-2xl bg-emerald-50/50 dark:bg-[#0d1822]/80 border border-emerald-200/80 dark:border-emerald-500/20 hover:border-emerald-300 dark:hover:border-emerald-500/35 transition-colors min-w-0">
           <span className="text-[11px] sm:text-xs text-slate-500 dark:text-zinc-400 font-medium block truncate">Accrued Interest (Live)</span>
-          <div className="text-base sm:text-lg lg:text-xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 tabular-nums flex items-center gap-1.5 truncate">
+          <div className="text-sm sm:text-lg lg:text-xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 tabular-nums flex items-center gap-1.5 min-w-0">
             <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 animate-pulse shrink-0" />
-            <span>{formatCurrency(liveAccruedProfit)}</span>
+            <span className="truncate">{formatCurrency(liveAccruedProfit)}</span>
           </div>
           <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-mono block truncate mt-1">of {formatCurrency(investment.expected_profit)}</span>
         </div>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/90 dark:bg-[#0d1424]/75 border border-slate-200/80 dark:border-white/[0.08] hover:border-blue-300 dark:hover:border-blue-500/30 transition-colors">
+        <div className="p-3 sm:p-4 rounded-2xl bg-slate-50/90 dark:bg-[#0d1424]/75 border border-slate-200/80 dark:border-white/[0.08] hover:border-blue-300 dark:hover:border-blue-500/30 transition-colors min-w-0">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] sm:text-xs text-slate-500 dark:text-zinc-400 font-medium truncate">Total at Maturity</span>
             <CalendarCheck2 className="w-3.5 h-3.5 text-blue-500/80 dark:text-blue-400/80 shrink-0" />
           </div>
-          <div className="text-base sm:text-lg lg:text-xl font-mono font-bold text-blue-600 dark:text-blue-300 mt-1.5 tabular-nums truncate">
+          <div className="text-sm sm:text-lg lg:text-xl font-mono font-bold text-blue-600 dark:text-blue-300 mt-1.5 tabular-nums truncate">
             {formatCurrency(investment.total_at_maturity)}
           </div>
           <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-mono block truncate mt-1">Principal + Dividends</span>

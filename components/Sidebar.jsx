@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -15,7 +15,13 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  Sun,
+  Moon,
+  LogOut,
+  Clock,
+  Zap,
 } from 'lucide-react';
+import { useTheme } from './ThemeProvider';
 
 export const NAV_ITEMS = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -28,8 +34,24 @@ export const NAV_ITEMS = [
   { href: '/audit-trail', label: 'Audit Trail', icon: Activity },
 ];
 
-export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile, backendOnline, keyStatus }) {
+export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile, backendOnline, keyStatus, user, onLogout, rateLimit }) {
   const pathname = usePathname();
+  const { theme, toggleTheme, mounted } = useTheme();
+  const [tctTime, setTctTime] = useState('');
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const updateClock = () => {
+      const now = new Date();
+      const h = String(now.getUTCHours()).padStart(2, '0');
+      const m = String(now.getUTCMinutes()).padStart(2, '0');
+      const s = String(now.getUTCSeconds()).padStart(2, '0');
+      setTctTime(`${h}:${m}:${s} TCT`);
+    };
+    updateClock();
+    const id = setInterval(updateClock, 1000);
+    return () => clearInterval(id);
+  }, [mobileOpen]);
 
   const renderNavLinks = (isCollapsed = false, onNavigate, showCollapseBtn = false) => (
     <nav className="flex-1 px-2.5 pt-3 pb-4 space-y-1.5 overflow-y-auto">
@@ -135,22 +157,29 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
             className="fixed inset-0 bg-slate-900/50 dark:bg-black/75 backdrop-blur-sm"
             onClick={onCloseMobile}
           />
-          <aside className="relative z-10 w-72 max-w-[82vw] h-full flex flex-col bg-white dark:bg-[#090c14] border-r border-slate-200 dark:border-white/[0.08] shadow-2xl">
-            <div className="h-15 sm:h-16 px-4 flex items-center justify-between border-b border-slate-200/80 dark:border-white/[0.06]">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 p-[1px]">
+          <aside className="relative z-10 w-72 max-w-[84vw] h-full flex flex-col bg-white dark:bg-[#090c14] border-r border-slate-200 dark:border-white/[0.08] shadow-2xl">
+            <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200/80 dark:border-white/[0.06] shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 p-[1px] shrink-0">
                   <div className="w-full h-full bg-white dark:bg-[#080a10] rounded-[11px] flex items-center justify-center">
                     <span className="text-emerald-600 dark:text-emerald-400 font-mono font-bold text-xs">TT</span>
                   </div>
                 </div>
-                <span className="font-semibold text-slate-900 dark:text-white text-sm tracking-tight">
-                  TornTreasury
-                </span>
+                <div className="min-w-0">
+                  <span className="font-semibold text-slate-900 dark:text-white text-sm tracking-tight block truncate">
+                    TornTreasury
+                  </span>
+                  {user?.email && (
+                    <span className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 block truncate">
+                      {user.email}
+                    </span>
+                  )}
+                </div>
               </div>
               <button
                 type="button"
                 onClick={onCloseMobile}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white shrink-0"
                 aria-label="Close navigation menu"
               >
                 <X className="w-5 h-5" />
@@ -158,6 +187,54 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
             </div>
 
             {renderNavLinks(false, onCloseMobile)}
+
+            {/* Mobile Quick Controls (Clock, Quota, Theme, Logout) */}
+            <div className="px-3 py-2.5 border-t border-slate-200/80 dark:border-white/[0.06] space-y-2">
+              <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100/80 dark:bg-zinc-900/50 border border-slate-200/70 dark:border-white/[0.05] text-[11px] font-mono">
+                <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-medium tabular-nums">
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  {tctTime || '--:--:-- TCT'}
+                </span>
+                <span className="flex items-center gap-1 text-slate-600 dark:text-zinc-300 tabular-nums">
+                  <Zap className="w-3 h-3 text-emerald-500 shrink-0" />
+                  {rateLimit?.used ?? 0}/{rateLimit?.limit ?? 100}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-700 dark:text-zinc-200 transition-colors"
+                >
+                  {mounted && theme === 'light' ? (
+                    <>
+                      <Moon className="w-3.5 h-3.5 text-slate-700" />
+                      <span>Dark Mode</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sun className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Light Mode</span>
+                    </>
+                  )}
+                </button>
+                {onLogout && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onCloseMobile();
+                      onLogout();
+                    }}
+                    className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 border border-rose-200 dark:border-rose-500/25 text-xs font-medium text-rose-700 dark:text-rose-400 transition-colors"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
             {renderStatusFooter(false)}
           </aside>
         </div>
