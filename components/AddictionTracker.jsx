@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { formatTornTimestamp } from '../lib/utils';
+import { formatTornTimestamp, formatCompactCurrency } from '../lib/utils';
 import {
   Pill,
   HeartPulse,
@@ -12,6 +12,8 @@ import {
   Sparkles,
   TrendingDown,
   Flame,
+  Plane,
+  Calendar,
 } from 'lucide-react';
 
 function getApSeverity(ap) {
@@ -51,13 +53,14 @@ function formatCountdown(sec) {
   return `${h}h ${String(m).padStart(2, '0')}m ${String(rem).padStart(2, '0')}s`;
 }
 
-export function AddictionTracker({ data, onUpdateMitigation }) {
+export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings }) {
   const [simJp, setSimJp] = useState(0);
   const [simInitialized, setSimInitialized] = useState(false);
   const [eventFilter, setEventFilter] = useState('all'); // 'all' | 'drugs' | 'reduction' | 'decay'
   const [hoveredDayIdx, setHoveredDayIdx] = useState(null);
   const [secondsToDecay, setSecondsToDecay] = useState(0);
   const [savingMitigation, setSavingMitigation] = useState(false);
+  const [savingPlan, setSavingPlan] = useState(false);
 
   useEffect(() => {
     if (!data) return;
@@ -104,6 +107,7 @@ export function AddictionTracker({ data, onUpdateMitigation }) {
     drug_rates = { xanax: 35, ecstasy: 20, cannabis: 1, daily_decay: 20, ap_per_jp: 1 },
     company = { name: '', job_points: 0, supports_jp_reduction: false },
     jp_planner = {},
+    rehab_planner = null,
     stats = {},
     daily_series = [],
     events = [],
@@ -122,6 +126,16 @@ export function AddictionTracker({ data, onUpdateMitigation }) {
       await onUpdateMitigation(val === 'auto' ? null : Number(val));
     } finally {
       setSavingMitigation(false);
+    }
+  };
+
+  const handlePlanSettingChange = async (patch) => {
+    if (!onUpdateSettings) return;
+    setSavingPlan(true);
+    try {
+      await onUpdateSettings(patch);
+    } finally {
+      setSavingPlan(false);
     }
   };
 
@@ -375,6 +389,236 @@ export function AddictionTracker({ data, onUpdateMitigation }) {
           </div>
         </div>
       </div>
+
+      {/* Switzerland Rehab & Xanax Planner */}
+      {rehab_planner && (
+        <div className="glass-panel rounded-3xl p-5 sm:p-6 shadow-xl relative overflow-hidden border-slate-200 dark:border-white/[0.08]">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-white/[0.07]">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/25 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                <Plane className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
+                  Switzerland Rehab &amp; Xanax Planner
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/25">
+                    ~{rehab_planner.ap_per_session} AP / session ({rehab_planner.lifetime_rehabs} lifetime)
+                  </span>
+                </h3>
+                <p className="text-[11px] font-mono text-slate-500 dark:text-zinc-400">
+                  Recalculates automatically from today&apos;s synced TCT logs &amp; diminishing rehab returns
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl">
+                {[1, 2, 3].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    disabled={savingPlan}
+                    onClick={() => handlePlanSettingChange({ planned_xan_per_day: n })}
+                    className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                      rehab_planner.planned_xan_per_day === n
+                        ? 'bg-indigo-600 text-white font-semibold shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'
+                    }`}
+                  >
+                    {n} Xan/day
+                  </button>
+                ))}
+              </div>
+
+              <select
+                value={String(rehab_planner.rehab_threshold_ap || 100)}
+                disabled={savingPlan}
+                onChange={(e) => handlePlanSettingChange({ rehab_threshold_ap: Number(e.target.value) })}
+                className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#090d16] border border-slate-200 dark:border-white/[0.1] text-xs font-mono text-slate-800 dark:text-zinc-200 focus:outline-none focus:border-indigo-500/50"
+              >
+                <option value="50">Target &lt; 50 AP</option>
+                <option value="100">Target &lt; 100 AP (Brain)</option>
+                <option value="150">Target &lt; 150 AP (Heavy)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Live Today Intake Banner */}
+          <div className="mt-4 px-3.5 py-2.5 rounded-2xl bg-slate-100/90 dark:bg-[#090d16]/85 border border-slate-200/80 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
+            <div className="text-slate-700 dark:text-zinc-300">
+              <span className="text-slate-500 dark:text-zinc-400">Today ({rehab_planner.today_tct_date}):</span>{' '}
+              <strong className="text-slate-900 dark:text-white">
+                {rehab_planner.xanax_taken_today} / {rehab_planner.planned_xan_per_day} Xan taken
+              </strong>{' '}
+              &bull;{' '}
+              <span className="text-indigo-600 dark:text-indigo-400 font-semibold">
+                {rehab_planner.xanax_remaining_today} remaining today (+{rehab_planner.xanax_remaining_today * drug_rates.xanax} AP)
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+              7d actual pace: <strong className="text-slate-800 dark:text-zinc-200">{rehab_planner.avg_daily_xanax_7d} Xan/day</strong>
+              {' '}&bull; {formatCompactCurrency(rehab_planner.session_cost)}/session
+            </div>
+          </div>
+
+          {/* 3 Forecast Summary Cards */}
+          <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+            {/* Rehab If Flying Right Now */}
+            <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-[#0d121f]/80 border border-slate-200/80 dark:border-white/[0.08] font-mono">
+              <div className="text-[11px] text-slate-500 dark:text-zinc-400 uppercase tracking-wider mb-1">
+                If Rehabbing Now ({current_ap} AP)
+              </div>
+              {current_ap <= 20 ? (
+                <>
+                  <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
+                    0 Sessions Needed
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1.5">
+                    Remaining {current_ap} AP clears free at 03:30 TCT (-20 AP)
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-xl font-bold text-slate-900 dark:text-white tabular-nums">
+                    {rehab_planner.now.smart_clear.sessions} sessions{' '}
+                    <span className="text-xs font-normal text-emerald-600 dark:text-emerald-400">
+                      (Smart Clear)
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1.5">
+                    Leaves {rehab_planner.now.smart_clear.ap_after} AP for decay ({formatCompactCurrency(rehab_planner.now.smart_clear.total_cost)})
+                    {' '}• Full 0 AP: {rehab_planner.now.full_clear.sessions} ({formatCompactCurrency(rehab_planner.now.full_clear.total_cost)})
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Next Scheduled Rehab for Active Plan */}
+            <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 to-white dark:from-indigo-500/[0.12] dark:via-indigo-500/[0.04] dark:to-[#0d111d]/80 border border-indigo-200/90 dark:border-indigo-500/25 font-mono md:col-span-2">
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="text-[11px] text-indigo-700 dark:text-indigo-300 uppercase tracking-wider flex items-center gap-1.5 font-semibold">
+                  <Calendar className="w-3.5 h-3.5" />
+                  Next Rehab Plan ({rehab_planner.planned_xan_per_day} Xan/day • {rehab_planner.active_plan?.net_daily_ap >= 0 ? '+' : ''}{rehab_planner.active_plan?.net_daily_ap} net AP/day)
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/80 dark:bg-white/[0.06] border border-indigo-200 dark:border-indigo-500/25 text-indigo-700 dark:text-indigo-300">
+                  {rehab_planner.rehab_count_source === 'personalstats' ? 'Synced Stats' : 'Log Calibrated'}
+                </span>
+              </div>
+
+              {rehab_planner.active_plan?.sustainable ? (
+                <div className="mt-1">
+                  <div className="text-lg sm:text-xl font-bold text-emerald-600 dark:text-emerald-400">
+                    Sustainable — No Rehab Needed
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                    At {rehab_planner.planned_xan_per_day} Xan/day (+{rehab_planner.active_plan.daily_drug_ap} AP) vs -20 AP daily decay, your AP drops by {Math.abs(rehab_planner.active_plan.net_daily_ap)} AP/day.
+                  </div>
+                </div>
+              ) : rehab_planner.active_plan?.next_rehab ? (
+                <div className="mt-1 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                  <div>
+                    <div className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tabular-nums">
+                      {rehab_planner.active_plan.next_rehab.days_until === 0
+                        ? 'Today'
+                        : `In ${rehab_planner.active_plan.next_rehab.days_until} day${rehab_planner.active_plan.next_rehab.days_until === 1 ? '' : 's'} (${rehab_planner.active_plan.next_rehab.date})`}
+                      {' '}→{' '}
+                      <span className="text-indigo-600 dark:text-indigo-400">
+                        {rehab_planner.active_plan.next_rehab.rehab.smart_clear.sessions} sessions
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                      After {rehab_planner.active_plan.next_rehab.doses_remaining_from_now} more Xanax (~{rehab_planner.active_plan.next_rehab.projected_ap} AP) • Leaves {rehab_planner.active_plan.next_rehab.rehab.smart_clear.ap_after} AP for decay
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-sm font-bold text-indigo-700 dark:text-indigo-300 tabular-nums">
+                      Est. {formatCompactCurrency(rehab_planner.active_plan.next_rehab.rehab.smart_clear.total_cost)}
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-zinc-400 tabular-nums">
+                      Full 0 AP: {rehab_planner.active_plan.next_rehab.rehab.full_clear.sessions} ({formatCompactCurrency(rehab_planner.active_plan.next_rehab.rehab.full_clear.total_cost)})
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-sm text-slate-500 dark:text-zinc-400 mt-1">
+                  Does not cross {rehab_planner.rehab_threshold_ap} AP within 60 days (7d projected: {rehab_planner.active_plan?.day_7?.projected_ap ?? current_ap} AP).
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 1 / 2 / 3 Xan/day Comparison Strip */}
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08]">
+            <table className="w-full text-left font-mono text-xs">
+              <thead className="bg-slate-100/95 dark:bg-[#090d16]/95 text-slate-600 dark:text-zinc-400 border-b border-slate-200 dark:border-white/[0.08]">
+                <tr>
+                  <th className="py-2.5 px-3.5 text-[10px] font-semibold uppercase tracking-wider">Pace</th>
+                  <th className="py-2.5 px-3.5 text-[10px] font-semibold uppercase tracking-wider">Left Today</th>
+                  <th className="py-2.5 px-3.5 text-[10px] font-semibold uppercase tracking-wider">Net AP / Day</th>
+                  <th className="py-2.5 px-3.5 text-[10px] font-semibold uppercase tracking-wider">Hits {rehab_planner.rehab_threshold_ap} AP</th>
+                  <th className="py-2.5 px-3.5 text-[10px] font-semibold uppercase tracking-wider">Est. Sessions</th>
+                  <th className="py-2.5 px-3.5 text-[10px] font-semibold uppercase tracking-wider text-right">Est. Cost</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/80 dark:divide-white/[0.05] bg-white/60 dark:bg-[#0c101b]/70">
+                {(rehab_planner.scenarios || []).map((sc) => {
+                  const isActive = sc.xan_per_day === rehab_planner.planned_xan_per_day;
+                  const nr = sc.next_rehab;
+                  return (
+                    <tr
+                      key={sc.xan_per_day}
+                      onClick={() => handlePlanSettingChange({ planned_xan_per_day: sc.xan_per_day })}
+                      className={`cursor-pointer transition-colors ${
+                        isActive
+                          ? 'bg-indigo-50/70 dark:bg-indigo-500/[0.09]'
+                          : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'
+                      }`}
+                    >
+                      <td className="py-2.5 px-3.5 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
+                        {sc.xan_per_day} Xan/day
+                        {isActive && (
+                          <span className="ml-2 text-[9px] px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">
+                            ACTIVE
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3.5 text-slate-600 dark:text-zinc-300 tabular-nums whitespace-nowrap">
+                        {sc.xan_remaining_today} left
+                      </td>
+                      <td className="py-2.5 px-3.5 tabular-nums whitespace-nowrap">
+                        <span className={sc.net_daily_ap <= 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-amber-600 dark:text-amber-400 font-semibold'}>
+                          {sc.net_daily_ap >= 0 ? `+${sc.net_daily_ap}` : sc.net_daily_ap} AP/d
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3.5 text-slate-700 dark:text-zinc-200 whitespace-nowrap">
+                        {sc.sustainable
+                          ? 'Never (decays)'
+                          : nr
+                            ? (nr.days_until === 0 ? 'Today' : `${nr.days_until}d (${nr.date})`)
+                            : '> 60d'}
+                      </td>
+                      <td className="py-2.5 px-3.5 font-semibold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                        {sc.sustainable
+                          ? '0'
+                          : nr
+                            ? `${nr.rehab.smart_clear.sessions} smart (${nr.rehab.full_clear.sessions} full)`
+                            : `${sc.day_7.rehab.smart_clear.sessions} @7d`}
+                      </td>
+                      <td className="py-2.5 px-3.5 text-right font-semibold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                        {sc.sustainable
+                          ? '$0'
+                          : nr
+                            ? formatCompactCurrency(nr.rehab.smart_clear.total_cost)
+                            : formatCompactCurrency(sc.day_7.rehab.smart_clear.total_cost)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* 14-Day AP Trajectory Chart */}
       <div className="glass-panel rounded-3xl p-5 sm:p-6 shadow-xl relative overflow-hidden border-slate-200 dark:border-white/[0.08]">

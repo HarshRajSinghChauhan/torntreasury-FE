@@ -212,12 +212,16 @@ export function TreasuryProvider({ children }) {
     }
   }, []);
 
-  const updateAddictionMitigation = useCallback(async (customPct) => {
+  const updateAddictionSettings = useCallback(async (settings) => {
     if (!getAuthToken()) return null;
-    const res = await api.updateAddictionMitigation(customPct);
+    const res = await api.updateAddictionSettings(settings);
     if (res) setAddiction(res);
     return res;
   }, []);
+
+  const updateAddictionMitigation = useCallback(async (customPct) => {
+    return updateAddictionSettings({ custom_mitigation_pct: customPct });
+  }, [updateAddictionSettings]);
 
   return (
     <TreasuryContext.Provider
@@ -237,6 +241,7 @@ export function TreasuryProvider({ children }) {
         expenses,
         war,
         addiction,
+        updateAddictionSettings,
         updateAddictionMitigation,
         selectedWarId,
         selectWar,
