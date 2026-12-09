@@ -18,6 +18,7 @@ export function TreasuryProvider({ children }) {
   const [cayman, setCayman] = useState(null);
   const [dashboardAnalytics, setDashboardAnalytics] = useState(null);
   const [expenses, setExpenses] = useState(null);
+  const [transfers, setTransfers] = useState(null);
   const [war, setWar] = useState(null);
   const [addiction, setAddiction] = useState(null);
   const [selectedWarId, setSelectedWarId] = useState(null);
@@ -42,6 +43,7 @@ export function TreasuryProvider({ children }) {
     setCayman(null);
     setDashboardAnalytics(null);
     setExpenses(null);
+    setTransfers(null);
     setWar(null);
     setAddiction(null);
     setSelectedWarId(null);
@@ -107,6 +109,7 @@ export function TreasuryProvider({ children }) {
         caymanRes,
         analyticsRes,
         expensesRes,
+        transfersRes,
         warRes,
         addictionRes,
         logsRes,
@@ -121,6 +124,7 @@ export function TreasuryProvider({ children }) {
         api.getCayman().catch(() => null),
         api.getDashboardAnalytics().catch(() => null),
         api.getExpenses().catch(e => { console.error('Expenses err:', e); return null; }),
+        api.getTransfers().catch(e => { console.error('Transfers err:', e); return null; }),
         api.getWarOverview(selectedWarIdRef.current).catch(e => { console.error('War err:', e); return null; }),
         api.getAddiction().catch(() => null),
         api.getLogs().catch(e => { console.error('Logs err:', e); return []; }),
@@ -139,6 +143,7 @@ export function TreasuryProvider({ children }) {
       if (caymanRes) setCayman(caymanRes);
       if (analyticsRes) setDashboardAnalytics(analyticsRes);
       if (expensesRes) setExpenses(expensesRes);
+      if (transfersRes) setTransfers(transfersRes);
       if (warRes) setWar(warRes);
       if (addictionRes) setAddiction(addictionRes);
       if (logsRes) setLogs(logsRes);
@@ -223,6 +228,31 @@ export function TreasuryProvider({ children }) {
     return updateAddictionSettings({ custom_mitigation_pct: customPct });
   }, [updateAddictionSettings]);
 
+  const updateTransferComment = useCallback(async (logId, comment) => {
+    if (!getAuthToken()) return null;
+    const saved = await api.updateTransferComment(logId, comment);
+    if (saved) {
+      setTransfers((prev) => {
+        if (!prev) return prev;
+        const updatedList = (prev.transfers || []).map((t) =>
+          t.log_id === logId
+            ? { ...t, comment: saved.comment || '', comment_updated_at: saved.updated_at || null }
+            : t
+        );
+        const commentedCount = updatedList.filter((t) => Boolean(t.comment)).length;
+        return {
+          ...prev,
+          summary: {
+            ...(prev.summary || {}),
+            commented_count: commentedCount
+          },
+          transfers: updatedList
+        };
+      });
+    }
+    return saved;
+  }, []);
+
   return (
     <TreasuryContext.Provider
       value={{
@@ -239,6 +269,8 @@ export function TreasuryProvider({ children }) {
         cayman,
         dashboardAnalytics,
         expenses,
+        transfers,
+        updateTransferComment,
         war,
         addiction,
         updateAddictionSettings,

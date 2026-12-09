@@ -10,6 +10,7 @@ import {
   Swords,
   Plane,
   Receipt,
+  ArrowLeftRight,
   Pill,
   Activity,
   ChevronLeft,
@@ -30,6 +31,7 @@ export const NAV_ITEMS = [
   { href: '/muggings', label: 'Mugging Defense', icon: Shield },
   { href: '/ledger', label: 'Travel & COGS Ledger', icon: Plane },
   { href: '/expenses', label: 'Expenses & Purchases', icon: Receipt },
+  { href: '/transfers', label: 'Player Transfers', icon: ArrowLeftRight },
   { href: '/addiction', label: 'Addiction & Rehab', icon: Pill },
   { href: '/audit-trail', label: 'Audit Trail', icon: Activity },
 ];
