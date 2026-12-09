@@ -227,7 +227,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
               <option value="0">0% (Base: 35 Xan / 20 XTC)</option>
               <option value="10">10% Reduction</option>
               <option value="20">20% Reduction</option>
-              <option value="30">30% Reduction (24 Xan / 14 XTC)</option>
+              <option value="30">30% Reduction (25 Xan / 14 XTC)</option>
               <option value="40">40% Reduction</option>
               <option value="50">50% Max Reduction</option>
             </select>
