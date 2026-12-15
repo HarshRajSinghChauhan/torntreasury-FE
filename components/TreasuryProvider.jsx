@@ -18,6 +18,7 @@ export function TreasuryProvider({ children }) {
   const [cayman, setCayman] = useState(null);
   const [dashboardAnalytics, setDashboardAnalytics] = useState(null);
   const [expenses, setExpenses] = useState(null);
+  const [properties, setProperties] = useState(null);
   const [transfers, setTransfers] = useState(null);
   const [war, setWar] = useState(null);
   const [addiction, setAddiction] = useState(null);
@@ -43,6 +44,7 @@ export function TreasuryProvider({ children }) {
     setCayman(null);
     setDashboardAnalytics(null);
     setExpenses(null);
+    setProperties(null);
     setTransfers(null);
     setWar(null);
     setAddiction(null);
@@ -109,6 +111,7 @@ export function TreasuryProvider({ children }) {
         caymanRes,
         analyticsRes,
         expensesRes,
+        propertiesRes,
         transfersRes,
         warRes,
         addictionRes,
@@ -124,6 +127,7 @@ export function TreasuryProvider({ children }) {
         api.getCayman().catch(() => null),
         api.getDashboardAnalytics().catch(() => null),
         api.getExpenses().catch(e => { console.error('Expenses err:', e); return null; }),
+        api.getProperties().catch(e => { console.error('Properties err:', e); return null; }),
         api.getTransfers().catch(e => { console.error('Transfers err:', e); return null; }),
         api.getWarOverview(selectedWarIdRef.current).catch(e => { console.error('War err:', e); return null; }),
         api.getAddiction().catch(() => null),
@@ -143,6 +147,7 @@ export function TreasuryProvider({ children }) {
       if (caymanRes) setCayman(caymanRes);
       if (analyticsRes) setDashboardAnalytics(analyticsRes);
       if (expensesRes) setExpenses(expensesRes);
+      if (propertiesRes) setProperties(propertiesRes);
       if (transfersRes) setTransfers(transfersRes);
       if (warRes) setWar(warRes);
       if (addictionRes) setAddiction(addictionRes);
@@ -269,6 +274,7 @@ export function TreasuryProvider({ children }) {
         cayman,
         dashboardAnalytics,
         expenses,
+        properties,
         transfers,
         updateTransferComment,
         war,
