@@ -37,11 +37,11 @@ export function WeeklyEarningsChart({ data }) {
   const getValue = (d) => (metric === 'revenue' ? d.revenue : d.earnings);
   const maxVal = Math.max(1, ...days.map((d) => Math.max(0, getValue(d))));
 
-  const svgW = 560;
+  const svgW = 480;
   const svgH = 216;
-  const padL = 52;
-  const padR = 26;
-  const padT = 28;
+  const padL = 46;
+  const padR = 24;
+  const padT = 26;
   const padB = 34;
   const plotW = svgW - padL - padR;
   const plotH = svgH - padT - padB;
@@ -86,7 +86,7 @@ export function WeeklyEarningsChart({ data }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
           <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg text-[10px] font-mono">
             <button
               type="button"
@@ -127,7 +127,7 @@ export function WeeklyEarningsChart({ data }) {
         ) : (
           <svg
             viewBox={`0 0 ${svgW} ${svgH}`}
-            className="w-full h-auto select-none overflow-visible"
+            className="w-full h-auto select-none"
             role="img"
             aria-label="7-day earnings area and line chart"
           >
@@ -157,7 +157,7 @@ export function WeeklyEarningsChart({ data }) {
                     x={padL - 8}
                     y={y + 3}
                     textAnchor="end"
-                    className="fill-slate-400 dark:fill-zinc-500 text-[9px] font-mono"
+                    className="fill-slate-400 dark:fill-zinc-500 text-[10px] sm:text-[9px] font-mono"
                   >
                     {formatCompactCurrency(val)}
                   </text>
@@ -244,9 +244,9 @@ export function WeeklyEarningsChart({ data }) {
                   {/* Value always shown above every node */}
                   <text
                     x={pt.x}
-                    y={Math.max(12, pt.y - 10)}
+                    y={Math.max(13, pt.y - 10)}
                     textAnchor="middle"
-                    className={`text-[9px] font-mono ${
+                    className={`text-[10px] sm:text-[9px] font-mono ${
                       isActive
                         ? 'fill-cyan-600 dark:fill-cyan-300 font-bold'
                         : 'fill-slate-600 dark:fill-zinc-300 font-semibold'
@@ -260,7 +260,7 @@ export function WeeklyEarningsChart({ data }) {
                     x={pt.x}
                     y={svgH - 12}
                     textAnchor="middle"
-                    className={`text-[9px] font-mono ${
+                    className={`text-[10px] sm:text-[9px] font-mono ${
                       isActive
                         ? 'fill-slate-900 dark:fill-white font-semibold'
                         : 'fill-slate-500 dark:fill-zinc-400'
@@ -277,7 +277,7 @@ export function WeeklyEarningsChart({ data }) {
 
       {/* Interactive Detail Footer */}
       {activeDay && (
-        <div className="relative mt-2 px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/85 border border-slate-200/80 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+        <div className="relative mt-2 px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/85 border border-slate-200/80 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[11px] font-mono">
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-cyan-500 dark:bg-cyan-400 shrink-0"></span>
             <span className="font-semibold text-slate-900 dark:text-white">
@@ -287,7 +287,7 @@ export function WeeklyEarningsChart({ data }) {
               {activeDay.qty_sold} pcs &bull; {activeDay.transactions} sales
             </span>
           </div>
-          <div className="flex items-center gap-3 shrink-0 tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums">
             <span className="text-slate-500 dark:text-zinc-400">
               Rev: <strong className="text-slate-800 dark:text-zinc-200">{formatCurrency(activeDay.revenue)}</strong>
             </span>

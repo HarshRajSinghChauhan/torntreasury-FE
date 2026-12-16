@@ -31,12 +31,12 @@ export function TodaySalesChart({ data }) {
   const maxVal = Math.max(1, ...chartItems.map((it) => Math.max(0, getValue(it))));
 
   // SVG layout dimensions
-  const svgW = 560;
+  const svgW = 480;
   const svgH = 224;
-  const padL = 52;
-  const padR = 16;
-  const padT = 28;
-  const padB = 42;
+  const padL = 46;
+  const padR = 12;
+  const padT = 26;
+  const padB = 44;
   const plotW = svgW - padL - padR;
   const plotH = svgH - padT - padB;
 
@@ -65,7 +65,7 @@ export function TodaySalesChart({ data }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
           <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg text-[10px] font-mono">
             <button
               type="button"
@@ -106,7 +106,7 @@ export function TodaySalesChart({ data }) {
         ) : (
           <svg
             viewBox={`0 0 ${svgW} ${svgH}`}
-            className="w-full h-auto select-none overflow-visible"
+            className="w-full h-auto select-none"
             role="img"
             aria-label="Bar chart of today's items sold and money earned"
           >
@@ -140,7 +140,7 @@ export function TodaySalesChart({ data }) {
                     x={padL - 8}
                     y={y + 3}
                     textAnchor="end"
-                    className="fill-slate-400 dark:fill-zinc-500 text-[9px] font-mono"
+                    className="fill-slate-400 dark:fill-zinc-500 text-[10px] sm:text-[9px] font-mono"
                   >
                     {formatCompactCurrency(val)}
                   </text>
@@ -194,9 +194,9 @@ export function TodaySalesChart({ data }) {
                   {/* Dollar amount always shown above bar */}
                   <text
                     x={xCenter}
-                    y={Math.max(12, y - 7)}
+                    y={Math.max(13, y - 7)}
                     textAnchor="middle"
-                    className={`text-[9px] font-mono font-semibold ${
+                    className={`text-[10px] sm:text-[9px] font-mono font-semibold ${
                       isActive
                         ? 'fill-emerald-600 dark:fill-emerald-300 font-bold'
                         : 'fill-slate-600 dark:fill-zinc-300'
@@ -208,15 +208,15 @@ export function TodaySalesChart({ data }) {
                   {/* X-axis item label */}
                   <text
                     x={xCenter}
-                    y={svgH - 22}
+                    y={svgH - 23}
                     textAnchor="middle"
-                    className={`text-[9px] font-mono ${
+                    className={`text-[10px] sm:text-[9px] font-mono ${
                       isActive
                         ? 'fill-slate-900 dark:fill-white font-semibold'
                         : 'fill-slate-600 dark:fill-zinc-300'
                     }`}
                   >
-                    {shortLabel(item.item_name, chartItems.length > 6 ? 9 : 11)}
+                    {shortLabel(item.item_name, chartItems.length > 6 ? 8 : 11)}
                   </text>
 
                   {/* Qty sold below item label */}
@@ -224,7 +224,7 @@ export function TodaySalesChart({ data }) {
                     x={xCenter}
                     y={svgH - 9}
                     textAnchor="middle"
-                    className={`text-[8.5px] font-mono ${
+                    className={`text-[9.5px] sm:text-[8.5px] font-mono ${
                       isActive
                         ? 'fill-emerald-600 dark:fill-emerald-400 font-semibold'
                         : 'fill-slate-400 dark:fill-zinc-500'
@@ -241,13 +241,13 @@ export function TodaySalesChart({ data }) {
 
       {/* Interactive Detail Footer */}
       {activeItem && (
-        <div className="relative mt-2 px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/85 border border-slate-200/80 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+        <div className="relative mt-2 px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/85 border border-slate-200/80 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[11px] font-mono">
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 shrink-0"></span>
             <span className="font-semibold text-slate-900 dark:text-white truncate">{activeItem.item_name}</span>
             <span className="text-slate-500 dark:text-zinc-400 shrink-0">({activeItem.qty_sold} pcs)</span>
           </div>
-          <div className="flex items-center gap-3 shrink-0 tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums">
             <span className="text-slate-500 dark:text-zinc-400">
               Rev: <strong className="text-slate-800 dark:text-zinc-200">{formatCurrency(activeItem.revenue)}</strong>
             </span>

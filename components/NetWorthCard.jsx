@@ -229,13 +229,13 @@ export function NetWorthCard({ data, history = [], keyStatus = null, onSync, isS
           </div>
         </div>
 
-        <div className="text-left lg:text-right">
+        <div className="text-left lg:text-right min-w-0">
           <span className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 block mb-1">
             Last Snapshot Recorded
           </span>
-          <div className="inline-flex items-center gap-2 text-[11px] font-mono text-slate-700 dark:text-zinc-300 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08]">
+          <div className="inline-flex items-center gap-1.5 sm:gap-2 text-[10.5px] sm:text-[11px] font-mono text-slate-700 dark:text-zinc-300 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] max-w-full">
             <Clock className="w-3 h-3 text-slate-400 dark:text-zinc-400 shrink-0" />
-            <span>{new Date(latest.timestamp * 1000).toUTCString().replace('GMT', 'TCT')}</span>
+            <span className="truncate">{new Date(latest.timestamp * 1000).toUTCString().replace('GMT', 'TCT')}</span>
             {onSync && (
               <button
                 type="button"
@@ -243,7 +243,7 @@ export function NetWorthCard({ data, history = [], keyStatus = null, onSync, isS
                 disabled={isSyncing}
                 title="Refresh wealth snapshot"
                 aria-label="Refresh wealth snapshot"
-                className="text-slate-400 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400 transition-colors disabled:opacity-50"
+                className="text-slate-400 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400 transition-colors disabled:opacity-50 shrink-0"
               >
                 <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin text-emerald-500' : ''}`} />
               </button>
@@ -304,7 +304,7 @@ export function NetWorthCard({ data, history = [], keyStatus = null, onSync, isS
       </div>
 
       {/* Granular Asset Cards Grid */}
-      <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 mt-4">
         {assetTiles.map((tile, idx) => {
           const Icon = tile.icon;
           const amountNum = parseFloat(tile.amount) || 0;
@@ -318,36 +318,39 @@ export function NetWorthCard({ data, history = [], keyStatus = null, onSync, isS
           return (
             <div
               key={idx}
-              className={`p-3 rounded-xl sm:rounded-2xl border transition-all group relative overflow-hidden flex flex-col justify-between ${tile.cardBg} ${tile.border}`}
+              className={`p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border transition-all group relative overflow-hidden flex flex-col justify-between min-w-0 ${tile.cardBg} ${tile.border}`}
             >
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-medium text-slate-600 dark:text-zinc-300 truncate pr-2">
+              <div className="flex items-center justify-between mb-1.5 gap-1">
+                <span className="text-[10.5px] sm:text-[11px] font-medium text-slate-600 dark:text-zinc-300 truncate">
                   {tile.label}
                 </span>
-                <div className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${tile.iconBox}`}>
-                  <Icon className="w-3 h-3" />
+                <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-lg border flex items-center justify-center shrink-0 ${tile.iconBox}`}>
+                  <Icon className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                 </div>
               </div>
 
-              <div className="flex items-end justify-between gap-2 my-0.5">
-                <div className="text-base sm:text-lg font-mono font-bold text-slate-900 dark:text-white tracking-tight tabular-nums truncate">
+              <div className="flex items-end justify-between gap-2 my-0.5 min-w-0">
+                <div className="text-sm sm:text-base lg:text-lg font-mono font-bold text-slate-900 dark:text-white tracking-tight tabular-nums truncate">
                   {formatCurrency(amountNum)}
                 </div>
                 {showSparkline && (
-                  <AssetSparkline
-                    values={hasSeriesVariation ? series : null}
-                    strokeColor={tile.stroke}
-                    gradId={`spark-${tile.key}`}
-                  />
+                  <div className="hidden sm:block shrink-0">
+                    <AssetSparkline
+                      values={hasSeriesVariation ? series : null}
+                      strokeColor={tile.stroke}
+                      gradId={`spark-${tile.key}`}
+                    />
+                  </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-between mt-1.5 text-[10px] font-mono">
+              <div className="flex items-center justify-between mt-1.5 text-[10px] font-mono gap-1">
                 <span className="text-slate-500 dark:text-zinc-400 truncate">
                   {formatCompactCurrency(amountNum)}
                 </span>
                 <span className="px-1.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-white/[0.06] border border-slate-300/60 dark:border-white/[0.08] text-[9px] sm:text-[10px] text-slate-700 dark:text-zinc-300 tabular-nums shrink-0">
-                  {pctShare}% share
+                  {pctShare}%
+                  <span className="hidden sm:inline"> share</span>
                 </span>
               </div>
             </div>

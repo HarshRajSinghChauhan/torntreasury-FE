@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, clearAuthToken, getAuthToken, setAuthToken } from '../lib/api';
 
 const TreasuryContext = createContext(null);
@@ -18,6 +18,12 @@ export function TreasuryProvider({ children }) {
   const [cayman, setCayman] = useState(null);
   const [dashboardAnalytics, setDashboardAnalytics] = useState(null);
   const [expenses, setExpenses] = useState(null);
+  const [properties, setProperties] = useState(null);
+  const [transfers, setTransfers] = useState(null);
+  const [war, setWar] = useState(null);
+  const [addiction, setAddiction] = useState(null);
+  const [selectedWarId, setSelectedWarId] = useState(null);
+  const selectedWarIdRef = useRef(null);
   const [logs, setLogs] = useState([]);
   const [keyStatus, setKeyStatus] = useState(null);
   const [rateLimit, setRateLimit] = useState(null);
@@ -38,6 +44,12 @@ export function TreasuryProvider({ children }) {
     setCayman(null);
     setDashboardAnalytics(null);
     setExpenses(null);
+    setProperties(null);
+    setTransfers(null);
+    setWar(null);
+    setAddiction(null);
+    setSelectedWarId(null);
+    selectedWarIdRef.current = null;
     setLogs([]);
     setKeyStatus(null);
     setRateLimit(null);
@@ -99,9 +111,12 @@ export function TreasuryProvider({ children }) {
         caymanRes,
         analyticsRes,
         expensesRes,
+        propertiesRes,
+        transfersRes,
+        warRes,
+        addictionRes,
         logsRes,
-        statusRes,
-        rateRes
+        statusRes
       ] = await Promise.all([
         api.getWealthOverview().catch(e => { console.error('Wealth err:', e); return null; }),
         api.getWealthHistory(15).catch(() => []),
@@ -112,9 +127,12 @@ export function TreasuryProvider({ children }) {
         api.getCayman().catch(() => null),
         api.getDashboardAnalytics().catch(() => null),
         api.getExpenses().catch(e => { console.error('Expenses err:', e); return null; }),
+        api.getProperties().catch(e => { console.error('Properties err:', e); return null; }),
+        api.getTransfers().catch(e => { console.error('Transfers err:', e); return null; }),
+        api.getWarOverview(selectedWarIdRef.current).catch(e => { console.error('War err:', e); return null; }),
+        api.getAddiction().catch(() => null),
         api.getLogs().catch(e => { console.error('Logs err:', e); return []; }),
-        api.getKeyStatus().catch(() => null),
-        api.getRateLimit().catch(() => null)
+        api.getKeyStatus().catch(() => null)
       ]);
 
       const isOnline = !!(wealthRes || statusRes || bankRes || muggingsRes);
@@ -129,12 +147,15 @@ export function TreasuryProvider({ children }) {
       if (caymanRes) setCayman(caymanRes);
       if (analyticsRes) setDashboardAnalytics(analyticsRes);
       if (expensesRes) setExpenses(expensesRes);
+      if (propertiesRes) setProperties(propertiesRes);
+      if (transfersRes) setTransfers(transfersRes);
+      if (warRes) setWar(warRes);
+      if (addictionRes) setAddiction(addictionRes);
       if (logsRes) setLogs(logsRes);
       if (statusRes) {
         setKeyStatus(statusRes);
         if (statusRes.rate_limit) setRateLimit(statusRes.rate_limit);
       }
-      if (rateRes) setRateLimit(rateRes);
 
       if (wealthRes?.timestamp) {
         setLastSynced(wealthRes.timestamp);
@@ -156,22 +177,13 @@ export function TreasuryProvider({ children }) {
   useEffect(() => {
     if (!authReady || !user) return;
     loadAllData();
-    const interval = setInterval(loadAllData, 30000);
+    // Poll every 5 minutes only when the tab is visible (manual Sync refreshes immediately)
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      loadAllData();
+    }, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, [authReady, user, loadAllData]);
-
-  useEffect(() => {
-    if (!backendOnline || !user) return;
-    const rateInterval = setInterval(async () => {
-      try {
-        const rate = await api.getRateLimit();
-        if (rate) setRateLimit(rate);
-      } catch {
-        // silent
-      }
-    }, 10000);
-    return () => clearInterval(rateInterval);
-  }, [backendOnline, user]);
 
   const handleSync = useCallback(async () => {
     if (!user) return;
@@ -198,6 +210,54 @@ export function TreasuryProvider({ children }) {
     }
   }, [user, loadAllData]);
 
+  const selectWar = useCallback(async (warId) => {
+    selectedWarIdRef.current = warId;
+    setSelectedWarId(warId);
+    if (!getAuthToken()) return;
+    try {
+      const res = await api.getWarOverview(warId);
+      if (res) setWar(res);
+    } catch (err) {
+      console.error('War selection err:', err);
+    }
+  }, []);
+
+  const updateAddictionSettings = useCallback(async (settings) => {
+    if (!getAuthToken()) return null;
+    const res = await api.updateAddictionSettings(settings);
+    if (res) setAddiction(res);
+    return res;
+  }, []);
+
+  const updateAddictionMitigation = useCallback(async (customPct) => {
+    return updateAddictionSettings({ custom_mitigation_pct: customPct });
+  }, [updateAddictionSettings]);
+
+  const updateTransferComment = useCallback(async (logId, comment) => {
+    if (!getAuthToken()) return null;
+    const saved = await api.updateTransferComment(logId, comment);
+    if (saved) {
+      setTransfers((prev) => {
+        if (!prev) return prev;
+        const updatedList = (prev.transfers || []).map((t) =>
+          t.log_id === logId
+            ? { ...t, comment: saved.comment || '', comment_updated_at: saved.updated_at || null }
+            : t
+        );
+        const commentedCount = updatedList.filter((t) => Boolean(t.comment)).length;
+        return {
+          ...prev,
+          summary: {
+            ...(prev.summary || {}),
+            commented_count: commentedCount
+          },
+          transfers: updatedList
+        };
+      });
+    }
+    return saved;
+  }, []);
+
   return (
     <TreasuryContext.Provider
       value={{
@@ -214,6 +274,15 @@ export function TreasuryProvider({ children }) {
         cayman,
         dashboardAnalytics,
         expenses,
+        properties,
+        transfers,
+        updateTransferComment,
+        war,
+        addiction,
+        updateAddictionSettings,
+        updateAddictionMitigation,
+        selectedWarId,
+        selectWar,
         logs,
         keyStatus,
         rateLimit,

@@ -107,7 +107,7 @@ export function ExpensesTracker({ data }) {
   }
 
   return (
-    <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden transition-all border-amber-200/80 dark:border-amber-500/20">
+    <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden transition-all border-amber-200/80 dark:border-amber-500/20">
       {/* Subtle Ambient Glow */}
       <div className="absolute -top-16 -left-16 w-72 h-72 bg-amber-500/[0.08] dark:bg-amber-500/[0.10] rounded-full blur-3xl pointer-events-none"></div>
       <div className="absolute -bottom-24 right-1/4 w-72 h-72 bg-indigo-500/[0.05] dark:bg-indigo-500/[0.05] rounded-full blur-3xl pointer-events-none"></div>
@@ -158,8 +158,8 @@ export function ExpensesTracker({ data }) {
       </div>
 
       {/* Summary KPI Cards */}
-      <div className="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3.5 mt-5">
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-500/25">
+      <div className="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3.5 mt-5">
+        <div className="p-3 sm:p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-500/25 min-w-0">
           <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-amber-700 dark:text-amber-400 font-mono truncate">
             <Wallet className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Total Spent</span>
@@ -240,8 +240,8 @@ export function ExpensesTracker({ data }) {
 
       {/* Spend Allocation Progress Bar */}
       {byChannel.length > 0 && summary.total_spent > 0 && (
-        <div className="relative mt-5 p-4 rounded-2xl bg-slate-50/80 dark:bg-[#090d16]/75 border border-slate-200/80 dark:border-white/[0.07]">
-          <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-zinc-400 mb-2">
+        <div className="relative mt-5 p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-[#090d16]/75 border border-slate-200/80 dark:border-white/[0.07]">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-mono text-slate-500 dark:text-zinc-400 mb-2">
             <span>Spending Distribution by Channel</span>
             <span className="tabular-nums font-semibold text-slate-700 dark:text-zinc-200">
               {summary.total_items_bought?.toLocaleString() || 0} units bought
@@ -311,13 +311,97 @@ export function ExpensesTracker({ data }) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter item, shop, country..."
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] text-xs font-mono text-slate-800 dark:text-zinc-200 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-amber-400 dark:focus:border-amber-500/40"
+            className="w-full pl-8 pr-3 py-2 sm:py-1.5 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] text-base sm:text-xs font-mono text-slate-800 dark:text-zinc-200 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-amber-400 dark:focus:border-amber-500/40"
           />
         </div>
       </div>
 
-      {/* Table View */}
-      <div className="relative mt-4 overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08]">
+      {/* Mobile Cards View */}
+      <div className="relative mt-4 space-y-2.5 md:hidden">
+        {viewMode === 'grouped' ? (
+          filteredGrouped.length === 0 ? (
+            <div className="text-center py-8 text-slate-400 dark:text-zinc-500 font-mono text-xs rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/60 dark:bg-[#0d121f]/60">
+              No matching expenses found.
+            </div>
+          ) : (
+            filteredGrouped.map((item) => {
+              const style = CHANNEL_STYLES[item.channel] || CHANNEL_STYLES.operating;
+              const { tct } = formatTornTimestamp(item.last_timestamp);
+
+              return (
+                <div
+                  key={item.key}
+                  className="p-3.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/70 dark:bg-[#0d121f]/75 font-mono text-xs space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className={`inline-block px-2 py-0.5 rounded-full border text-[10px] font-semibold mb-1 ${style.badge}`}>
+                        {style.label}
+                      </span>
+                      <div className="font-semibold text-slate-900 dark:text-white truncate">{item.item_name}</div>
+                      <div className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
+                        {item.source} &bull; {item.item_type}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-bold text-amber-600 dark:text-amber-400 tabular-nums text-sm">
+                        {formatCompactCurrency(item.total_spent)}
+                      </div>
+                      <div className="text-[10px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                        {item.total_qty.toLocaleString()} {item.is_item_purchase ? 'pcs' : 'tx'} ({item.tx_count}×)
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.05] text-[10.5px] text-slate-500 dark:text-zinc-400">
+                    <span>Avg: <strong className="text-slate-700 dark:text-zinc-200 tabular-nums">{formatCurrency(item.avg_price)}</strong></span>
+                    <span className="truncate">{tct}</span>
+                  </div>
+                </div>
+              );
+            })
+          )
+        ) : filteredTransactions.length === 0 ? (
+          <div className="text-center py-8 text-slate-400 dark:text-zinc-500 font-mono text-xs rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/60 dark:bg-[#0d121f]/60">
+            No matching expense logs found.
+          </div>
+        ) : (
+          filteredTransactions.map((tx) => {
+            const style = CHANNEL_STYLES[tx.channel] || CHANNEL_STYLES.operating;
+            const { tct } = formatTornTimestamp(tx.timestamp);
+
+            return (
+              <div
+                key={tx.id}
+                className="p-3.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/70 dark:bg-[#0d121f]/75 font-mono text-xs space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className={`inline-block px-2 py-0.5 rounded-full border text-[10px] font-semibold mb-1 ${style.badge}`}>
+                      {style.label}
+                    </span>
+                    <div className="font-semibold text-slate-900 dark:text-white truncate">{tx.item_name}</div>
+                    <div className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">{tx.source}</div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="font-bold text-amber-600 dark:text-amber-400 tabular-nums text-sm">
+                      -{formatCompactCurrency(tx.cost_total)}
+                    </div>
+                    <div className="text-[10px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                      {tx.quantity.toLocaleString()} × {formatCurrency(tx.cost_each)}
+                    </div>
+                  </div>
+                </div>
+                <div className="pt-1.5 border-t border-slate-200/70 dark:border-white/[0.05] text-[10px] text-slate-400 dark:text-zinc-500">
+                  {tct}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="relative mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08]">
         {viewMode === 'grouped' ? (
           <table className="w-full text-left font-mono text-xs">
             <thead className="bg-slate-100/90 dark:bg-[#090d16]/95 text-slate-600 dark:text-zinc-400 border-b border-slate-200 dark:border-white/[0.07]">

@@ -154,7 +154,7 @@ export function CogsLedger({ data }) {
   });
 
   return (
-    <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden transition-all border-teal-200/80 dark:border-teal-500/20">
+    <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden transition-all border-teal-200/80 dark:border-teal-500/20">
       {/* Subtle Teal Ambient Glow */}
       <div className="absolute -top-16 -left-16 w-72 h-72 bg-teal-500/[0.08] dark:bg-teal-500/[0.10] rounded-full blur-3xl pointer-events-none"></div>
       <div className="absolute -bottom-24 right-1/4 w-72 h-72 bg-emerald-500/[0.05] dark:bg-emerald-500/[0.05] rounded-full blur-3xl pointer-events-none"></div>
@@ -221,8 +221,8 @@ export function CogsLedger({ data }) {
       </div>
 
       {/* Summary Cards */}
-      <div className="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3.5 mt-5">
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/90 dark:bg-[#0d121f]/80 border border-slate-200/80 dark:border-white/[0.08]">
+      <div className="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3.5 mt-5">
+        <div className="p-3 sm:p-4 rounded-2xl bg-slate-50/90 dark:bg-[#0d121f]/80 border border-slate-200/80 dark:border-white/[0.08] min-w-0">
           <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400 font-mono truncate">
             <DollarSign className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400 shrink-0" />
             <span className="truncate">Total Revenue</span>
@@ -301,8 +301,75 @@ export function CogsLedger({ data }) {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="relative mt-6 overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08]">
+      {/* Mobile Cards */}
+      <div className="relative mt-5 space-y-2.5 md:hidden">
+        {filteredItems.length === 0 ? (
+          <div className="text-center py-8 text-slate-400 dark:text-zinc-500 font-mono text-xs rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/60 dark:bg-[#0c101b]/70">
+            No inventory items matching this category yet.
+          </div>
+        ) : (
+          filteredItems.map((item) => {
+            const roiVal = parseFloat(item.roi_percent) || 0;
+            const roiBadgeClass =
+              roiVal > 0
+                ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/25'
+                : roiVal < 0
+                ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-500/25'
+                : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-white/[0.10]';
+
+            return (
+              <div
+                key={item.id}
+                className="p-3.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/70 dark:bg-[#0c101b]/80 font-mono text-xs space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 dark:text-white truncate">{item.item_name}</div>
+                    <div className="inline-flex items-center gap-1.5 text-[10.5px] text-slate-500 dark:text-zinc-400 mt-0.5">
+                      <CountryFlag country={item.country} />
+                      <span>{item.country}</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end shrink-0 gap-1">
+                    <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold tabular-nums ${roiBadgeClass}`}>
+                      {roiVal >= 0 ? '+' : ''}{item.roi_percent}% ROI
+                    </span>
+                    <span className={`font-bold tabular-nums text-xs ${item.realized_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                      {item.realized_profit >= 0 ? '+' : ''}{formatCompactCurrency(item.realized_profit)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.05] text-[10.5px]">
+                  <div>
+                    <div className="text-slate-400 dark:text-zinc-500">Bought ({item.qty_bought.toLocaleString()})</div>
+                    <div className="text-slate-700 dark:text-zinc-200 tabular-nums">{formatCurrency(item.avg_buy_cost)} ea</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400 dark:text-zinc-500">Sold ({item.qty_sold.toLocaleString()})</div>
+                    <div className="text-slate-700 dark:text-zinc-200 tabular-nums">{formatCurrency(item.avg_sell_price)} ea</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400 dark:text-zinc-500">Rev / COGS</div>
+                    <div className="text-slate-800 dark:text-zinc-200 tabular-nums truncate">
+                      {formatCompactCurrency(item.total_revenue)} / {formatCompactCurrency(item.cogs)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400 dark:text-zinc-500">Stock ({item.in_stock_qty})</div>
+                    <div className={`font-semibold tabular-nums ${item.in_stock_qty > 0 ? 'text-cyan-600 dark:text-cyan-400' : 'text-slate-500 dark:text-zinc-400'}`}>
+                      {formatCompactCurrency(item.in_stock_valuation)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="relative mt-6 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08]">
         <table className="w-full text-left font-mono text-xs">
           <thead className="bg-slate-100/90 dark:bg-[#090d16]/95 text-slate-600 dark:text-zinc-400 border-b border-slate-200 dark:border-white/[0.08]">
             <tr>

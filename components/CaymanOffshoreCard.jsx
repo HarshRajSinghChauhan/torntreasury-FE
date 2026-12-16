@@ -14,13 +14,13 @@ export function CaymanOffshoreCard({ data, fallbackBalance = 0 }) {
   const transactions = data?.transactions || [];
 
   return (
-    <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden transition-all h-full flex flex-col justify-between border-cyan-200/80 dark:border-cyan-500/20">
+    <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden transition-all h-full flex flex-col justify-between border-cyan-200/80 dark:border-cyan-500/20">
       {/* Subtle Cyan Ambient Radial Glow */}
       <div className="absolute -top-16 -left-16 w-64 h-64 bg-cyan-500/[0.10] dark:bg-cyan-500/[0.12] rounded-full blur-3xl pointer-events-none"></div>
       <div className="absolute -bottom-20 -right-12 w-56 h-56 bg-teal-500/[0.06] dark:bg-teal-500/[0.06] rounded-full blur-3xl pointer-events-none"></div>
 
       {/* Header */}
-      <div className="relative flex items-start justify-between pb-4 border-b border-slate-200 dark:border-white/[0.07] gap-3">
+      <div className="relative flex flex-col sm:flex-row sm:items-start justify-between pb-4 border-b border-slate-200 dark:border-white/[0.07] gap-3">
         <div className="flex items-start gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-cyan-50 dark:bg-cyan-500/15 border border-cyan-200 dark:border-cyan-500/30 flex items-center justify-center text-cyan-600 dark:text-cyan-400 shrink-0 shadow-sm mt-0.5">
             <Gem className="w-4 h-4" />
@@ -38,7 +38,7 @@ export function CaymanOffshoreCard({ data, fallbackBalance = 0 }) {
           </div>
         </div>
 
-        <div className="text-right shrink-0">
+        <div className="text-left sm:text-right shrink-0">
           <span className="text-[10px] text-slate-500 dark:text-zinc-400 uppercase font-mono tracking-wider block mb-1">
             Offshore Balance
           </span>
@@ -105,7 +105,7 @@ export function CaymanOffshoreCard({ data, fallbackBalance = 0 }) {
       </div>
 
       {/* Summary Footer */}
-      <div className="relative p-3 sm:p-3.5 rounded-2xl bg-slate-100/90 dark:bg-[#090d16]/85 border border-slate-200/80 dark:border-white/[0.07] flex items-center justify-between gap-2 text-[11px] font-mono text-slate-600 dark:text-zinc-400">
+      <div className="relative p-3 sm:p-3.5 rounded-2xl bg-slate-100/90 dark:bg-[#090d16]/85 border border-slate-200/80 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-600 dark:text-zinc-400">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 shrink-0"></span>
           <span className="text-slate-500 dark:text-zinc-400">Deposits:</span>

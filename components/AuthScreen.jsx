@@ -41,7 +41,7 @@ export function AuthScreen({ onAuthenticated }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f6fa] dark:bg-[#07090e] text-slate-900 dark:text-zinc-100 flex flex-col justify-center items-center p-4 relative overflow-hidden transition-colors duration-200">
+    <div className="min-h-screen min-h-[100dvh] bg-[#f4f6fa] dark:bg-[#07090e] text-slate-900 dark:text-zinc-100 flex flex-col justify-center items-center p-4 py-14 sm:py-8 relative overflow-hidden transition-colors duration-200">
       {/* Ambient Background Glows */}
       <div className="absolute -top-32 -left-32 w-96 h-96 bg-emerald-500/[0.10] dark:bg-emerald-500/[0.12] rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-teal-500/[0.08] dark:bg-teal-500/[0.10] rounded-full blur-3xl pointer-events-none" />
@@ -79,7 +79,7 @@ export function AuthScreen({ onAuthenticated }) {
         </div>
 
         {/* Auth Card */}
-        <div className="glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200/80 dark:border-white/[0.08]">
+        <div className="glass-panel rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-2xl border border-slate-200/80 dark:border-white/[0.08]">
           {/* Mode Tabs */}
           <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] mb-6 text-xs font-mono">
             <button
@@ -121,7 +121,7 @@ export function AuthScreen({ onAuthenticated }) {
                   placeholder="you@example.com"
                   required
                   autoComplete="email"
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-zinc-950/80 border border-slate-300 dark:border-white/[0.1] rounded-xl text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/20 transition-all"
+                  className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-zinc-950/80 border border-slate-300 dark:border-white/[0.1] rounded-xl text-base sm:text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/20 transition-all"
                 />
               </div>
             </div>
@@ -141,7 +141,7 @@ export function AuthScreen({ onAuthenticated }) {
                   required
                   minLength={6}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-zinc-950/80 border border-slate-300 dark:border-white/[0.1] rounded-xl text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/20 transition-all"
+                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-zinc-950/80 border border-slate-300 dark:border-white/[0.1] rounded-xl text-base sm:text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/20 transition-all"
                 />
                 <button
                   type="button"
@@ -167,7 +167,7 @@ export function AuthScreen({ onAuthenticated }) {
                     value={tornApiKey}
                     onChange={(e) => setTornApiKey(e.target.value)}
                     placeholder="16-character Torn key"
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-zinc-950/80 border border-slate-300 dark:border-white/[0.1] rounded-xl text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/20 transition-all"
+                    className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-zinc-950/80 border border-slate-300 dark:border-white/[0.1] rounded-xl text-base sm:text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/20 transition-all"
                   />
                 </div>
                 <span className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1.5 block">

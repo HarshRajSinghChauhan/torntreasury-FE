@@ -37,7 +37,7 @@ export function MuggingsHub({ data }) {
   });
 
   return (
-    <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden transition-all border-rose-200/80 dark:border-rose-500/20">
+    <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden transition-all border-rose-200/80 dark:border-rose-500/20">
       {/* Background Soft Threat Glow */}
       <div className="absolute -top-16 -left-16 w-72 h-72 bg-rose-500/[0.08] dark:bg-rose-500/[0.10] rounded-full blur-3xl pointer-events-none"></div>
       <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-rose-500/[0.05] dark:bg-rose-500/[0.05] rounded-full blur-3xl pointer-events-none"></div>
@@ -105,7 +105,7 @@ export function MuggingsHub({ data }) {
               {summary.count_incoming} Incidents
             </span>
           </div>
-          <div className="text-2xl sm:text-[28px] font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums leading-tight">
+          <div className="text-xl sm:text-2xl lg:text-[28px] font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums leading-tight truncate">
             -{formatCurrency(summary.total_lost)}
           </div>
           <div className="flex items-center gap-1.5 mt-2 text-[11px] text-slate-500 dark:text-zinc-400 font-mono">
@@ -124,7 +124,7 @@ export function MuggingsHub({ data }) {
               {summary.count_outgoing} Hits
             </span>
           </div>
-          <div className="text-2xl sm:text-[28px] font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums leading-tight">
+          <div className="text-xl sm:text-2xl lg:text-[28px] font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums leading-tight truncate">
             +{formatCurrency(summary.total_won)}
           </div>
           <div className="flex items-center gap-1.5 mt-2 text-[11px] text-slate-500 dark:text-zinc-400 font-mono">
@@ -156,7 +156,7 @@ export function MuggingsHub({ data }) {
               {netPositive ? 'Surplus' : 'Deficit'}
             </span>
           </div>
-          <div className={`text-2xl sm:text-[28px] font-mono font-bold tabular-nums leading-tight ${netPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+          <div className={`text-xl sm:text-2xl lg:text-[28px] font-mono font-bold tabular-nums leading-tight truncate ${netPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
             {netPositive ? '+' : ''}{formatCurrency(summary.net_pl)}
           </div>
           <div className="flex items-center gap-1.5 mt-2 text-[11px] text-slate-500 dark:text-zinc-400 font-mono">
@@ -171,8 +171,95 @@ export function MuggingsHub({ data }) {
         </div>
       </div>
 
-      {/* Casualty Feed Table */}
-      <div className="relative mt-6">
+      {/* Casualty Feed - Mobile Cards */}
+      <div className="relative mt-5 space-y-2.5 md:hidden">
+        {filteredCasualties.length === 0 ? (
+          <div className="text-center py-8 text-slate-400 dark:text-zinc-500 font-mono text-xs rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/60 dark:bg-[#0c101b]/70">
+            No mugging incidents found in this filter.
+          </div>
+        ) : (
+          filteredCasualties.map((item) => {
+            const { tct, local } = formatTornTimestamp(item.timestamp);
+            const profileUrl = item.target_id
+              ? `https://www.torn.com/profiles.php?XID=${item.target_id}`
+              : null;
+
+            return (
+              <div
+                key={item.id}
+                className="p-3.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/70 dark:bg-[#0c101b]/80 font-mono text-xs space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                      {item.is_incoming ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/25 text-[10px] font-bold tracking-wide">
+                          MUGGED
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/25 text-[10px] font-bold tracking-wide">
+                          PLUNDERED
+                        </span>
+                      )}
+                      {item.is_stealth ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400">
+                          <EyeOff className="w-3 h-3" /> Anonymous
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-slate-500 dark:text-zinc-400">Revealed</span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 font-medium text-slate-900 dark:text-white truncate">
+                      {item.is_stealth ? (
+                        <VenetianMask className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400 shrink-0" />
+                      ) : (
+                        <User className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400 shrink-0" />
+                      )}
+                      <span className="truncate">{item.target_name || (item.is_stealth ? 'Stealthed Mugger' : 'Anonymous')}</span>
+                      {item.target_id && (
+                        <span className="text-[10px] text-slate-500 dark:text-zinc-500 shrink-0">[{item.target_id}]</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="font-bold tabular-nums text-sm shrink-0">
+                    <span className={item.is_incoming ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}>
+                      {item.is_incoming ? '-' : '+'}{formatCurrency(item.amount)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.05] text-[10.5px]">
+                  <div className="text-slate-500 dark:text-zinc-400 min-w-0">
+                    <div className="truncate">{tct}</div>
+                    <div className="text-[10px] text-slate-400 dark:text-zinc-500 truncate">{local}</div>
+                  </div>
+                  {profileUrl ? (
+                    <a
+                      href={profileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-zinc-300 text-[11px] shrink-0"
+                    >
+                      <span>Profile</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-slate-400 dark:text-zinc-500 text-[10.5px] italic shrink-0">
+                      <Glasses className="w-3 h-3" />
+                      <span>Stealthed</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Casualty Feed Table (Desktop) */}
+      <div className="relative mt-6 hidden md:block">
         <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08]">
           <table className="w-full text-left font-mono text-xs">
             <thead className="bg-slate-100/90 dark:bg-[#090d16]/90 text-slate-600 dark:text-zinc-400 border-b border-slate-200 dark:border-white/[0.08]">

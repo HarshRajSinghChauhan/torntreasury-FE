@@ -46,7 +46,7 @@ export function AppShell({ children }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f6fa] dark:bg-[#07090e] text-slate-900 dark:text-zinc-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-black transition-colors duration-200">
+    <div className="min-h-screen min-h-[100dvh] w-full max-w-full overflow-x-clip bg-[#f4f6fa] dark:bg-[#07090e] text-slate-900 dark:text-zinc-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-black transition-colors duration-200">
       <Header
         user={user}
         onLogout={logout}
@@ -61,23 +61,23 @@ export function AppShell({ children }) {
 
       {/* API Key Missing Notice Banner */}
       {keyStatus && !keyStatus.is_configured && (
-        <div className="bg-amber-50 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300 px-4 py-2.5 text-xs font-mono text-center flex items-center justify-center gap-2">
+        <div className="bg-amber-50 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300 px-3 sm:px-4 py-2 text-[11px] sm:text-xs font-mono text-center flex items-center justify-center gap-2">
           <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-          <span>
-            <strong>No Torn API Key Connected</strong>: Click <strong>&quot;Add Key&quot;</strong> in the top bar to link your Torn City account and start syncing live data!
+          <span className="leading-snug">
+            <strong>No Torn API Key Connected</strong>: Tap the key/settings icon in the top bar to link your Torn City account.
           </span>
         </div>
       )}
 
       {/* Sync Status Banner */}
       {syncNotice && (
-        <div className="bg-emerald-50 dark:bg-emerald-500/10 border-b border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300 px-4 py-2 text-xs font-mono text-center flex items-center justify-center gap-2">
+        <div className="bg-emerald-50 dark:bg-emerald-500/10 border-b border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300 px-3 sm:px-4 py-2 text-[11px] sm:text-xs font-mono text-center flex items-center justify-center gap-2">
           <span>{syncNotice}</span>
         </div>
       )}
 
       {/* Main Layout with Persistent Sidebar */}
-      <div className="flex-1 flex min-w-0">
+      <div className="flex-1 flex min-w-0 w-full">
         <Sidebar
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
@@ -85,10 +85,13 @@ export function AppShell({ children }) {
           onCloseMobile={() => setMobileSidebarOpen(false)}
           backendOnline={backendOnline}
           keyStatus={keyStatus}
+          user={user}
+          onLogout={logout}
+          rateLimit={rateLimit}
         />
 
-        <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
-          <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
+        <main className="flex-1 min-w-0 w-full px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+          <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 min-w-0">
             {children}
           </div>
         </main>
