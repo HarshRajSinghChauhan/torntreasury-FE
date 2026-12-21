@@ -18,6 +18,7 @@ export function TreasuryProvider({ children }) {
   const [cayman, setCayman] = useState(null);
   const [dashboardAnalytics, setDashboardAnalytics] = useState(null);
   const [expenses, setExpenses] = useState(null);
+  const [budget, setBudget] = useState(null);
   const [properties, setProperties] = useState(null);
   const [transfers, setTransfers] = useState(null);
   const [war, setWar] = useState(null);
@@ -44,6 +45,7 @@ export function TreasuryProvider({ children }) {
     setCayman(null);
     setDashboardAnalytics(null);
     setExpenses(null);
+    setBudget(null);
     setProperties(null);
     setTransfers(null);
     setWar(null);
@@ -111,6 +113,7 @@ export function TreasuryProvider({ children }) {
         caymanRes,
         analyticsRes,
         expensesRes,
+        budgetRes,
         propertiesRes,
         transfersRes,
         warRes,
@@ -127,6 +130,7 @@ export function TreasuryProvider({ children }) {
         api.getCayman().catch(() => null),
         api.getDashboardAnalytics().catch(() => null),
         api.getExpenses().catch(e => { console.error('Expenses err:', e); return null; }),
+        api.getBudget().catch(e => { console.error('Budget err:', e); return null; }),
         api.getProperties().catch(e => { console.error('Properties err:', e); return null; }),
         api.getTransfers().catch(e => { console.error('Transfers err:', e); return null; }),
         api.getWarOverview(selectedWarIdRef.current).catch(e => { console.error('War err:', e); return null; }),
@@ -147,6 +151,7 @@ export function TreasuryProvider({ children }) {
       if (caymanRes) setCayman(caymanRes);
       if (analyticsRes) setDashboardAnalytics(analyticsRes);
       if (expensesRes) setExpenses(expensesRes);
+      if (budgetRes) setBudget(budgetRes);
       if (propertiesRes) setProperties(propertiesRes);
       if (transfersRes) setTransfers(transfersRes);
       if (warRes) setWar(warRes);
@@ -233,6 +238,41 @@ export function TreasuryProvider({ children }) {
     return updateAddictionSettings({ custom_mitigation_pct: customPct });
   }, [updateAddictionSettings]);
 
+  const updateBudgetSettings = useCallback(async (settings) => {
+    if (!getAuthToken()) return null;
+    const res = await api.updateBudgetSettings(settings);
+    if (res) setBudget(res);
+    return res;
+  }, []);
+
+  const addBudgetItem = useCallback(async (item) => {
+    if (!getAuthToken()) return null;
+    const res = await api.addBudgetItem(item);
+    if (res) setBudget(res);
+    return res;
+  }, []);
+
+  const updateBudgetItem = useCallback(async (id, item) => {
+    if (!getAuthToken()) return null;
+    const res = await api.updateBudgetItem(id, item);
+    if (res) setBudget(res);
+    return res;
+  }, []);
+
+  const deleteBudgetItem = useCallback(async (id) => {
+    if (!getAuthToken()) return null;
+    const res = await api.deleteBudgetItem(id);
+    if (res) setBudget(res);
+    return res;
+  }, []);
+
+  const refreshBudgetBankRates = useCallback(async () => {
+    if (!getAuthToken()) return null;
+    const res = await api.refreshBudgetBankRates();
+    if (res?.overview) setBudget(res.overview);
+    return res;
+  }, []);
+
   const updateTransferComment = useCallback(async (logId, comment) => {
     if (!getAuthToken()) return null;
     const saved = await api.updateTransferComment(logId, comment);
@@ -274,6 +314,12 @@ export function TreasuryProvider({ children }) {
         cayman,
         dashboardAnalytics,
         expenses,
+        budget,
+        updateBudgetSettings,
+        addBudgetItem,
+        updateBudgetItem,
+        deleteBudgetItem,
+        refreshBudgetBankRates,
         properties,
         transfers,
         updateTransferComment,
