@@ -716,7 +716,7 @@ export function BankCompoundingChart({
                 }}
                 className="px-2 py-1 rounded-lg glass-input text-slate-900 dark:text-white focus:outline-none"
               >
-                <option value="goal">Weekly Goal ({formatCompactCurrency(weeklyGoal)})</option>
+                <option value="goal">Planned Bank Y ({formatCompactCurrency(weeklyGoal)})</option>
                 <option value="avg">4-Wk Avg ({formatCompactCurrency(avgWeeklySaved)})</option>
                 <option value="custom">Custom...</option>
               </select>
@@ -726,7 +726,7 @@ export function BankCompoundingChart({
               <input
                 type="number"
                 min="0"
-                step="100000"
+                step="1"
                 value={customReinvest}
                 onChange={(e) => setCustomReinvest(e.target.value)}
                 placeholder="$ amount"
@@ -739,7 +739,7 @@ export function BankCompoundingChart({
               <input
                 type="number"
                 min="0"
-                step="0.01"
+                step="any"
                 value={manualRatePct}
                 onChange={(e) => setManualRatePct(e.target.value)}
                 placeholder={termMeta.term_rate_pct.toFixed(2)}

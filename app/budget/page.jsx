@@ -98,7 +98,7 @@ export default function BudgetPage() {
       ) : (
         <BankCompoundingChart
           data={budget}
-          weeklyGoal={budget?.settings?.weekly_savings_goal || 0}
+          weeklyGoal={budget?.waterfall?.planned_to_bank ?? budget?.settings?.weekly_savings_goal ?? 0}
           avgWeeklySaved={budget?.cycle?.avg_weekly_saved_4w || 0}
           onUpdateSettings={updateBudgetSettings}
           onRefreshRates={refreshBudgetBankRates}
