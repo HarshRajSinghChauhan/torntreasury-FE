@@ -22,6 +22,7 @@ import {
   Sparkles,
   BarChart3,
   ArrowRight,
+  Calculator,
 } from 'lucide-react';
 
 const WEEKDAY_OPTIONS = [
@@ -108,7 +109,19 @@ export function BudgetGoalTracker({
   const [vaultTargetInput, setVaultTargetInput] = useState('');
   const [flightsGoalInput, setFlightsGoalInput] = useState('0');
   const [flightsCountryInput, setFlightsCountryInput] = useState('11');
+  const [stockCostInput, setStockCostInput] = useState('0');
   const [savingSettings, setSavingSettings] = useState(false);
+
+  // Built-in Income Goal (X) Calculator state
+  const [showIncomeCalc, setShowIncomeCalc] = useState(false);
+  const [calcFlights, setCalcFlights] = useState('21');
+  const [calcQtyPerFlight, setCalcQtyPerFlight] = useState('33');
+  const [calcBuyPrice, setCalcBuyPrice] = useState('6000');
+  const [calcTraderPrice, setCalcTraderPrice] = useState('65000');
+  const [calcFloatMode, setCalcFloatMode] = useState('market'); // 'market' | 'vault'
+  const [calcMarketPrice, setCalcMarketPrice] = useState('63000');
+  const [calcMarketFeePct, setCalcMarketFeePct] = useState('5');
+  const [calcIncludeBankInt, setCalcIncludeBankInt] = useState(false);
 
   const [showItemForm, setShowItemForm] = useState(false);
   const [editingItemId, setEditingItemId] = useState(null);
@@ -142,6 +155,7 @@ export function BudgetGoalTracker({
           ? String(data.settings.flights_goal_country_id)
           : 'all'
       );
+      setStockCostInput(String(Math.round(data.settings?.planned_travel_stock_cost ?? 0)));
     }
   }, [data?.waterfall, data?.settings, showGoalEditor]);
 
@@ -203,6 +217,101 @@ export function BudgetGoalTracker({
   const draftToVault = Math.min(Math.max(0, draftRemaining), draftVaultShortfall);
   const draftToBank = Math.max(0, draftRemaining - draftToVault);
 
+  // Built-in Income Goal Calculator math (accounts for 5% market fee & restock quick-sells vs Vault float)
+  const activeBankProfit = parseFloat(data?.compounding?.active_investment?.expected_profit || 0) || 0;
+  const activeBankTermRatePct =
+    parseFloat(data?.compounding?.rate_info?.terms?.['1w']?.term_rate_pct || 0) ||
+    parseFloat(data?.compounding?.active_investment?.interest_rate || 0) ||
+    0.96;
+  const calcResult = (() => {
+    const flights = Math.max(0, parseInt(calcFlights, 10) || 0);
+    const qtyPerFlight = Math.max(0, parseInt(calcQtyPerFlight, 10) || 0);
+    const buyPrice = Math.max(0, parseFloat(calcBuyPrice) || 0);
+    const traderPrice = Math.max(0, parseFloat(calcTraderPrice) || 0);
+    const marketPrice = Math.max(0, parseFloat(calcMarketPrice) || 0);
+    const feePct = Math.min(100, Math.max(0, parseFloat(calcMarketFeePct) || 0));
+
+    const totalItems = flights * qtyPerFlight;
+    const costPerFlight = qtyPerFlight * buyPrice;
+    const totalBuyCost = flights * costPerFlight;
+    const idealTraderGross = totalItems * traderPrice;
+
+    if (calcFloatMode === 'vault' || totalBuyCost <= 0 || totalItems <= 0) {
+      const grossRev = idealTraderGross;
+      const netProfit = grossRev - totalBuyCost;
+      const travelContribution = isNetTravelMode ? netProfit : grossRev;
+      const bankAdd = calcIncludeBankInt ? activeBankProfit : 0;
+      return {
+        totalItems,
+        costPerFlight,
+        totalBuyCost,
+        marketItemsSold: 0,
+        avgMarketPerFlight: 0,
+        traderItemsSold: totalItems,
+        netPerMarketItem: marketPrice * (1 - feePct / 100),
+        grossRev,
+        netProfit,
+        feeAndSpreadLoss: 0,
+        estFloatInterestCost: Math.round(totalBuyCost * (activeBankTermRatePct / 100)),
+        bankAdd,
+        suggestedX: Math.round(Math.max(0, travelContribution + bankAdd)),
+      };
+    }
+
+    const netPerMarketItem = marketPrice * (1 - feePct / 100);
+    const marketItemsSold = netPerMarketItem > 0
+      ? Math.min(totalItems, Math.ceil(totalBuyCost / netPerMarketItem))
+      : totalItems;
+    const avgMarketPerFlight = flights > 0 ? marketItemsSold / flights : 0;
+    const traderItemsSold = Math.max(0, totalItems - marketItemsSold);
+    const marketNetRev = marketItemsSold * netPerMarketItem;
+    const traderRev = traderItemsSold * traderPrice;
+    const grossRev = marketNetRev + traderRev;
+    const netProfit = grossRev - totalBuyCost;
+    const feeAndSpreadLoss = Math.max(0, idealTraderGross - grossRev);
+    const travelContribution = isNetTravelMode ? netProfit : grossRev;
+    const bankAdd = calcIncludeBankInt ? activeBankProfit : 0;
+
+    return {
+      totalItems,
+      costPerFlight,
+      totalBuyCost,
+      marketItemsSold,
+      avgMarketPerFlight,
+      traderItemsSold,
+      netPerMarketItem,
+      grossRev,
+      netProfit,
+      feeAndSpreadLoss,
+      estFloatInterestCost: Math.round(totalBuyCost * (activeBankTermRatePct / 100)),
+      bankAdd,
+      suggestedX: Math.round(Math.max(0, travelContribution + bankAdd)),
+    };
+  })();
+
+  const handleOpenIncomeCalc = () => {
+    setShowIncomeCalc((prev) => {
+      if (!prev) {
+        const fg = parseInt(flightsGoalInput, 10) || 0;
+        if (fg > 0) setCalcFlights(String(fg));
+      }
+      return !prev;
+    });
+  };
+
+  const handleApplyCalculatedX = (alsoSetVaultFloat = false) => {
+    setIncomeGoalInput(String(calcResult.suggestedX));
+    setStockCostInput(String(Math.round(calcResult.totalBuyCost || 0)));
+    if (parseInt(calcFlights, 10) > 0) {
+      setFlightsGoalInput(String(parseInt(calcFlights, 10)));
+    }
+    if (alsoSetVaultFloat && calcResult.totalBuyCost > 0) {
+      const currentTarget = Math.max(0, parseFloat(vaultTargetInput) || 0);
+      setVaultTargetInput(String(Math.round(Math.max(currentTarget, calcResult.totalBuyCost))));
+    }
+    setShowIncomeCalc(false);
+  };
+
   const handleSaveGoalSettings = async (e) => {
     e.preventDefault();
     setSavingSettings(true);
@@ -215,6 +324,7 @@ export function BudgetGoalTracker({
         weekly_savings_goal: nextRemaining,
         weekly_flights_goal: Math.max(0, parseInt(flightsGoalInput, 10) || 0),
         flights_goal_country_id: flightsCountryInput === 'all' ? null : parseInt(flightsCountryInput, 10),
+        planned_travel_stock_cost: Math.max(0, parseFloat(stockCostInput) || 0),
       });
       setShowGoalEditor(false);
     } finally {
@@ -251,10 +361,17 @@ export function BudgetGoalTracker({
     if (settings.travel_accounting_mode === mode || savingSettings) return;
     setSavingSettings(true);
     try {
-      await onUpdateSettings({
+      const stockCost = Math.max(0, parseFloat(stockCostInput) || parseFloat(settings.planned_travel_stock_cost || 0) || 0);
+      const updated = await onUpdateSettings({
         travel_accounting_mode: mode,
         include_travel_costs_in_expense: mode === 'gross',
+        ...(stockCost > 0 ? { planned_travel_stock_cost: stockCost } : {}),
       });
+      // Immediately reflect the shifted X & E even while Edit Plan is open
+      if (updated?.waterfall && showGoalEditor) {
+        setIncomeGoalInput(String(Math.round(updated.waterfall.income_goal ?? 0)));
+        setExpenseCapInput(String(Math.round(updated.settings?.weekly_expense_budget ?? 0)));
+      }
     } finally {
       setSavingSettings(false);
     }
@@ -572,9 +689,19 @@ export function BudgetGoalTracker({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] font-mono text-slate-600 dark:text-zinc-300 mb-1">
-                ① Weekly Income Goal — X ($)
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="text-[11px] font-mono text-slate-600 dark:text-zinc-300 truncate">
+                  ① Weekly Income Goal — X ($)
+                </label>
+                <button
+                  type="button"
+                  onClick={handleOpenIncomeCalc}
+                  className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-50 hover:bg-cyan-100 dark:bg-cyan-500/15 dark:hover:bg-cyan-500/25 border border-cyan-200 dark:border-cyan-500/30 text-cyan-700 dark:text-cyan-300 shrink-0 transition-colors"
+                >
+                  <Calculator className="w-3 h-3" />
+                  {showIncomeCalc ? 'Hide Calc' : 'Calc from Flights'}
+                </button>
+              </div>
               <input
                 type="number"
                 min="0"
@@ -624,6 +751,138 @@ export function BudgetGoalTracker({
               </span>
             </div>
           </div>
+
+          {/* Built-In Income Goal Calculator */}
+          {showIncomeCalc && (
+            <div className="p-3.5 rounded-2xl bg-cyan-50/60 dark:bg-[#081520]/90 border border-cyan-200/80 dark:border-cyan-500/25 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <Calculator className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                  Income Goal Calculator (Adjusts for Market Fee &amp; Working Capital)
+                </span>
+                <div className="flex items-center gap-0.5 bg-white dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg text-[10px] font-mono self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => setCalcFloatMode('market')}
+                    className={`px-2 py-1 rounded-md transition-all whitespace-nowrap ${
+                      calcFloatMode === 'market'
+                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold border border-amber-500/25'
+                        : 'text-slate-500 dark:text-zinc-400 border border-transparent'
+                    }`}
+                  >
+                    Market Quick-Sell
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCalcFloatMode('vault')}
+                    className={`px-2 py-1 rounded-md transition-all whitespace-nowrap ${
+                      calcFloatMode === 'vault'
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-500/25'
+                        : 'text-slate-500 dark:text-zinc-400 border border-transparent'
+                    }`}
+                  >
+                    Vault Float (0% fee)
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div>
+                  <label className="block text-[10px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Flights / wk</label>
+                  <input type="number" min="0" step="1" value={calcFlights} onChange={(e) => setCalcFlights(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Qty / flight</label>
+                  <input type="number" min="0" step="1" value={calcQtyPerFlight} onChange={(e) => setCalcQtyPerFlight(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Buy cost / ea ($)</label>
+                  <input type="number" min="0" step="1" value={calcBuyPrice} onChange={(e) => setCalcBuyPrice(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Trader bulk / ea ($)</label>
+                  <input type="number" min="0" step="1" value={calcTraderPrice} onChange={(e) => setCalcTraderPrice(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
+                </div>
+              </div>
+
+              {calcFloatMode === 'market' && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div>
+                    <label className="block text-[10px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Market sell / ea ($)</label>
+                    <input type="number" min="0" step="1" value={calcMarketPrice} onChange={(e) => setCalcMarketPrice(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Market fee (%)</label>
+                    <input type="number" min="0" max="100" step="any" value={calcMarketFeePct} onChange={(e) => setCalcMarketFeePct(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
+                  </div>
+                  <div className="col-span-2 flex items-end pb-1">
+                    <span className="text-[10px] font-mono text-slate-600 dark:text-zinc-300 leading-snug">
+                      Net/item after fee: <strong>{formatCurrency(calcResult.netPerMarketItem)}</strong> &bull; Sells ~<strong>{calcResult.avgMarketPerFlight.toFixed(2)}/flight</strong> ({calcResult.marketItemsSold}/wk) to cover {formatCompactCurrency(calcResult.costPerFlight)}/flight
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Result Breakdown */}
+              <div className="p-2.5 rounded-xl bg-white/80 dark:bg-[#090d16]/80 border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-mono space-y-1 tabular-nums">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-600 dark:text-zinc-300">
+                  <span>Total: <strong>{calcResult.totalItems}</strong> pcs</span>
+                  <span>Stock Cost: <strong className="text-rose-600 dark:text-rose-400">-{formatCurrency(calcResult.totalBuyCost)}</strong></span>
+                  <span>Gross Rev: <strong>{formatCurrency(calcResult.grossRev)}</strong></span>
+                  <span>Net Profit: <strong className="text-emerald-600 dark:text-emerald-400">{formatCurrency(calcResult.netProfit)}</strong></span>
+                </div>
+                {calcFloatMode === 'market' ? (
+                  <div className="text-[10px] text-amber-700 dark:text-amber-300">
+                    Fee + spread loss: <strong>-{formatCurrency(calcResult.feeAndSpreadLoss)}/wk</strong> ({calcResult.marketItemsSold} market + {calcResult.traderItemsSold} trader). Keeping {formatCompactCurrency(calcResult.totalBuyCost)} in Vault instead costs only ~{formatCompactCurrency(calcResult.estFloatInterestCost)}/wk in missed interest.
+                  </div>
+                ) : (
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-300">
+                    Full {calcResult.totalItems} pcs sold to trader (0% fee). Keep <strong>{formatCurrency(calcResult.totalBuyCost)}</strong> liquid in Vault as weekly buying float.
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                {activeBankProfit > 0 ? (
+                  <label className="inline-flex items-center gap-2 text-[11px] font-mono text-slate-700 dark:text-zinc-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={calcIncludeBankInt}
+                      onChange={(e) => setCalcIncludeBankInt(e.target.checked)}
+                      className="rounded border-slate-300 dark:border-zinc-700 text-cyan-500 w-3.5 h-3.5"
+                    />
+                    <span>+ Est. bank interest ({formatCompactCurrency(activeBankProfit)})</span>
+                  </label>
+                ) : (
+                  <span className="text-[10px] font-mono text-slate-400 dark:text-zinc-500">
+                    Using {isNetTravelMode ? 'Net Travel Profit' : 'Gross Cash Flow'} mode
+                  </span>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {calcFloatMode === 'vault' && calcResult.totalBuyCost > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleApplyCalculatedX(true)}
+                      className="px-3 py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-800 dark:text-teal-200 transition-colors"
+                    >
+                      Apply X + Vault Float ({formatCompactCurrency(calcResult.totalBuyCost)})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleApplyCalculatedX(false)}
+                    className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-cyan-500 hover:bg-cyan-400 text-zinc-950 transition-colors"
+                  >
+                    Apply X = {formatCurrency(calcResult.suggestedX)} ({isNetTravelMode ? 'Net' : 'Gross'})
+                  </button>
+                </div>
+              </div>
+              <div className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 tabular-nums">
+                Net X: <strong>{formatCurrency(Math.round(calcResult.netProfit + calcResult.bankAdd))}</strong> &bull; Gross X: <strong>{formatCurrency(Math.round(calcResult.grossRev + calcResult.bankAdd))}</strong> (diff: {formatCurrency(Math.round(calcResult.totalBuyCost))} stock cost auto-adjusts when switching Travel Mode after saving).
+              </div>
+            </div>
+          )}
 
           {/* Weekly Flights Goal Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-200/70 dark:border-white/[0.06]">
