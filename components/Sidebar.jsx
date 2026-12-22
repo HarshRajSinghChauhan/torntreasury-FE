@@ -9,6 +9,7 @@ import {
   Shield,
   Swords,
   Plane,
+  Store,
   Receipt,
   Target,
   Home,
@@ -28,15 +29,16 @@ import { useTheme } from './ThemeProvider';
 
 export const NAV_ITEMS = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/bank-vault', label: 'Bank & Vault Reserves', icon: Landmark },
-  { href: '/war-hits', label: 'War Hits Tracker', icon: Swords },
-  { href: '/muggings', label: 'Mugging Defense', icon: Shield },
+  { href: '/sales-ledger', label: 'Trade & Market Sales', icon: Store },
   { href: '/ledger', label: 'Travel & COGS Ledger', icon: Plane },
   { href: '/expenses', label: 'Expenses & Purchases', icon: Receipt },
   { href: '/budget', label: 'Budget & Goals', icon: Target },
-  { href: '/properties', label: 'Property & Upkeep', icon: Home },
+  { href: '/bank-vault', label: 'Bank & Vault Reserves', icon: Landmark },
   { href: '/transfers', label: 'Player Transfers', icon: ArrowLeftRight },
+  { href: '/properties', label: 'Property & Upkeep', icon: Home },
   { href: '/addiction', label: 'Addiction & Rehab', icon: Pill },
+  { href: '/war-hits', label: 'War Hits Tracker', icon: Swords },
+  { href: '/muggings', label: 'Mugging Defense', icon: Shield },
   { href: '/audit-trail', label: 'Audit Trail', icon: Activity },
 ];
 
