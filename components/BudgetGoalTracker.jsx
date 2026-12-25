@@ -522,7 +522,7 @@ export function BudgetGoalTracker({
     : 100;
 
   return (
-    <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden transition-all border-emerald-200/80 dark:border-emerald-500/20 space-y-5">
+    <div className="glass-panel rounded-2xl sm:rounded-3xl p-3.5 sm:p-7 shadow-xl relative overflow-hidden transition-all border-emerald-200/80 dark:border-emerald-500/20 space-y-4 sm:space-y-5">
       {/* Ambient Radial Glows */}
       <div className="absolute -top-24 -left-24 w-72 h-72 bg-emerald-500/[0.09] dark:bg-emerald-500/[0.11] rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 right-1/4 w-72 h-72 bg-cyan-500/[0.06] dark:bg-cyan-500/[0.06] rounded-full blur-3xl pointer-events-none" />
@@ -530,35 +530,40 @@ export function BudgetGoalTracker({
       {/* Header */}
       <div className="relative flex flex-col gap-3 pb-4 border-b border-slate-200 dark:border-white/[0.07]">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 shadow-sm">
-              <Target className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-2 flex-wrap">
-                Weekly Waterfall Plan &amp; Goals
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/25">
-                  {cycle.label}
-                  {cycle.effective_mode === 'calendar_week' && cycle.effective_week_start_label
-                    ? ` (${cycle.effective_week_start_label}–${cycle.effective_week_end_label})`
-                    : ''}
-                </span>
-                {cycle.streak_weeks > 0 && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25">
-                    <Flame className="w-3 h-3" /> {cycle.streak_weeks} wk streak
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 shadow-sm mt-0.5 sm:mt-0">
+                <Target className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5 sm:gap-2 flex-wrap leading-snug">
+                  <span>Weekly Waterfall Plan &amp; Goals</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/25">
+                    {cycle.label}
+                    {cycle.effective_mode === 'calendar_week' && cycle.effective_week_start_label
+                      ? ` (${cycle.effective_week_start_label}–${cycle.effective_week_end_label})`
+                      : ''}
                   </span>
-                )}
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                Income Goal (X) &minus; Expense Budget (E) &rarr; Faction Vault Target (Z) &rarr; Verified Bank Top-Up (Y)
-              </p>
+                  {cycle.streak_weeks > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25">
+                      <Flame className="w-3 h-3" /> {cycle.streak_weeks} wk streak
+                    </span>
+                  )}
+                </h1>
+                <p className="hidden sm:block text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                  Income Goal (X) &minus; Expense Budget (E) &rarr; Faction Vault Target (Z) &rarr; Verified Bank Top-Up (Y)
+                </p>
+              </div>
             </div>
+            <p className="sm:hidden text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed">
+              Income Goal (X) &minus; Expense Budget (E) &rarr; Faction Vault Target (Z) &rarr; Verified Bank Top-Up (Y)
+            </p>
           </div>
 
           <button
             type="button"
             onClick={() => setShowGoalEditor((prev) => !prev)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-mono bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold transition-colors shadow-md shadow-emerald-500/20 self-start lg:self-auto shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-mono bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold transition-colors shadow-md shadow-emerald-500/20 w-full sm:w-auto sm:self-start lg:self-auto shrink-0"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             {showGoalEditor ? 'Close Plan Editor' : 'Edit Plan (X / E / Z)'}
@@ -566,17 +571,17 @@ export function BudgetGoalTracker({
         </div>
 
         {/* Mode Switches Row: Accounting Mode + Week Window + End Day Picker */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
           {/* Option A vs Option B toggle */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 text-[11px] font-mono w-full sm:w-auto">
             <span className="text-slate-400 dark:text-zinc-500 text-[10px] uppercase tracking-wider">Travel Mode:</span>
-            <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-xl">
+            <div className="grid grid-cols-2 sm:inline-flex items-center gap-0.5 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-xl w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => handleToggleTravelMode('net_profit')}
                 disabled={savingSettings}
                 title="Nets Flower/Plushie abroad buys against sales so Expense Budget stays pure consumption"
-                className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                className={`px-2.5 py-1.5 sm:py-1 rounded-lg transition-all whitespace-nowrap text-center ${
                   isNetTravelMode
                     ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-500/25'
                     : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
@@ -589,7 +594,7 @@ export function BudgetGoalTracker({
                 onClick={() => handleToggleTravelMode('gross')}
                 disabled={savingSettings}
                 title="Shows gross sales in Income and includes all abroad buys in Expense (matches /expenses page)"
-                className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                className={`px-2.5 py-1.5 sm:py-1 rounded-lg transition-all whitespace-nowrap text-center ${
                   !isNetTravelMode
                     ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold border border-amber-500/25'
                     : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
@@ -601,13 +606,13 @@ export function BudgetGoalTracker({
           </div>
 
           {/* Week Window Mode + Custom End Weekday Picker */}
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-            <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-[11px] font-mono w-full sm:w-auto">
+            <div className="grid grid-cols-2 sm:inline-flex items-center gap-0.5 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-xl w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => handleToggleCycleMode('calendar_week')}
                 disabled={savingSettings}
-                className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                className={`px-2.5 py-1.5 sm:py-1 rounded-lg transition-all whitespace-nowrap text-center ${
                   settings.cycle_mode === 'calendar_week'
                     ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-500/25'
                     : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
@@ -619,7 +624,7 @@ export function BudgetGoalTracker({
                 type="button"
                 onClick={() => handleToggleCycleMode('bank_cycle')}
                 disabled={savingSettings}
-                className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                className={`px-2.5 py-1.5 sm:py-1 rounded-lg transition-all whitespace-nowrap text-center ${
                   settings.cycle_mode === 'bank_cycle'
                     ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold border border-blue-500/25'
                     : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
@@ -634,7 +639,7 @@ export function BudgetGoalTracker({
                 value={selectedEndDayVal}
                 onChange={(e) => handleChangeWeekEndDay(e.target.value)}
                 disabled={savingSettings}
-                className="px-2.5 py-1.5 rounded-xl text-[11px] font-mono glass-input text-slate-800 dark:text-zinc-200 focus:outline-none"
+                className="w-full sm:w-auto px-2.5 py-2 sm:py-1.5 rounded-xl text-base sm:text-[11px] font-mono glass-input text-slate-800 dark:text-zinc-200 focus:outline-none"
                 title="Choose which TCT day your weekly cycle ends (Auto detects your active bank's maturity weekday)"
               >
                 {WEEKDAY_OPTIONS.map((opt) => (
@@ -671,16 +676,16 @@ export function BudgetGoalTracker({
       {showGoalEditor && (
         <form
           onSubmit={handleSaveGoalSettings}
-          className="relative p-4 rounded-2xl bg-slate-50/95 dark:bg-[#0b1120]/95 border border-emerald-200/80 dark:border-emerald-500/25 space-y-3.5"
+          className="relative p-3.5 sm:p-4 rounded-2xl bg-slate-50/95 dark:bg-[#0b1120]/95 border border-emerald-200/80 dark:border-emerald-500/25 space-y-3.5"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-slate-900 dark:text-white">
               Weekly Waterfall Plan (X &minus; E &rarr; Vault Z &rarr; Bank Y)
             </span>
             <button
               type="button"
               onClick={() => setShowGoalEditor(false)}
-              className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+              className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white shrink-0"
               aria-label="Close plan editor"
             >
               <X className="w-4 h-4" />
@@ -708,7 +713,7 @@ export function BudgetGoalTracker({
                 step="1"
                 value={incomeGoalInput}
                 onChange={(e) => setIncomeGoalInput(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl text-sm font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 rounded-xl text-base sm:text-sm font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
                 placeholder="20000000"
               />
             </div>
@@ -723,7 +728,7 @@ export function BudgetGoalTracker({
                 step="1"
                 value={expenseCapInput}
                 onChange={(e) => setExpenseCapInput(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl text-sm font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 rounded-xl text-base sm:text-sm font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
                 placeholder="0"
               />
               {draftERaw === 0 && (
@@ -743,7 +748,7 @@ export function BudgetGoalTracker({
                 step="1"
                 value={vaultTargetInput}
                 onChange={(e) => setVaultTargetInput(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl text-sm font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 rounded-xl text-base sm:text-sm font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
                 placeholder="0"
               />
               <span className="text-[10px] font-mono text-slate-400 dark:text-zinc-500 mt-1 block">
@@ -754,17 +759,17 @@ export function BudgetGoalTracker({
 
           {/* Built-In Income Goal Calculator */}
           {showIncomeCalc && (
-            <div className="p-3.5 rounded-2xl bg-cyan-50/60 dark:bg-[#081520]/90 border border-cyan-200/80 dark:border-cyan-500/25 space-y-3">
+            <div className="p-3 sm:p-3.5 rounded-2xl bg-cyan-50/60 dark:bg-[#081520]/90 border border-cyan-200/80 dark:border-cyan-500/25 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <Calculator className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-                  Income Goal Calculator (Adjusts for Market Fee &amp; Working Capital)
+                  <Calculator className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
+                  <span>Income Goal Calculator (Market Fee &amp; Float)</span>
                 </span>
-                <div className="flex items-center gap-0.5 bg-white dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg text-[10px] font-mono self-start sm:self-auto">
+                <div className="grid grid-cols-2 sm:inline-flex items-center gap-0.5 bg-white dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg text-[10px] font-mono w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => setCalcFloatMode('market')}
-                    className={`px-2 py-1 rounded-md transition-all whitespace-nowrap ${
+                    className={`px-2 py-1.5 sm:py-1 rounded-md transition-all whitespace-nowrap text-center ${
                       calcFloatMode === 'market'
                         ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold border border-amber-500/25'
                         : 'text-slate-500 dark:text-zinc-400 border border-transparent'
@@ -775,7 +780,7 @@ export function BudgetGoalTracker({
                   <button
                     type="button"
                     onClick={() => setCalcFloatMode('vault')}
-                    className={`px-2 py-1 rounded-md transition-all whitespace-nowrap ${
+                    className={`px-2 py-1.5 sm:py-1 rounded-md transition-all whitespace-nowrap text-center ${
                       calcFloatMode === 'vault'
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-500/25'
                         : 'text-slate-500 dark:text-zinc-400 border border-transparent'
@@ -789,19 +794,19 @@ export function BudgetGoalTracker({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div>
                   <label className="block text-[10px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Flights / wk</label>
-                  <input type="number" min="0" step="1" value={calcFlights} onChange={(e) => setCalcFlights(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
+                  <input type="number" min="0" step="1" value={calcFlights} onChange={(e) => setCalcFlights(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-base sm:text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Qty / flight</label>
-                  <input type="number" min="0" step="1" value={calcQtyPerFlight} onChange={(e) => setCalcQtyPerFlight(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
+                  <input type="number" min="0" step="1" value={calcQtyPerFlight} onChange={(e) => setCalcQtyPerFlight(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-base sm:text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Buy cost / ea ($)</label>
-                  <input type="number" min="0" step="1" value={calcBuyPrice} onChange={(e) => setCalcBuyPrice(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
+                  <input type="number" min="0" step="1" value={calcBuyPrice} onChange={(e) => setCalcBuyPrice(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-base sm:text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Trader bulk / ea ($)</label>
-                  <input type="number" min="0" step="1" value={calcTraderPrice} onChange={(e) => setCalcTraderPrice(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
+                  <input type="number" min="0" step="1" value={calcTraderPrice} onChange={(e) => setCalcTraderPrice(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-base sm:text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
                 </div>
               </div>
 
@@ -809,11 +814,11 @@ export function BudgetGoalTracker({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   <div>
                     <label className="block text-[10px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Market sell / ea ($)</label>
-                    <input type="number" min="0" step="1" value={calcMarketPrice} onChange={(e) => setCalcMarketPrice(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
+                    <input type="number" min="0" step="1" value={calcMarketPrice} onChange={(e) => setCalcMarketPrice(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-base sm:text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
                   </div>
                   <div>
                     <label className="block text-[10px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Market fee (%)</label>
-                    <input type="number" min="0" max="100" step="any" value={calcMarketFeePct} onChange={(e) => setCalcMarketFeePct(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
+                    <input type="number" min="0" max="100" step="any" value={calcMarketFeePct} onChange={(e) => setCalcMarketFeePct(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg text-base sm:text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none" />
                   </div>
                   <div className="col-span-2 flex items-end pb-1">
                     <span className="text-[10px] font-mono text-slate-600 dark:text-zinc-300 leading-snug">
@@ -824,25 +829,25 @@ export function BudgetGoalTracker({
               )}
 
               {/* Result Breakdown */}
-              <div className="p-2.5 rounded-xl bg-white/80 dark:bg-[#090d16]/80 border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-mono space-y-1 tabular-nums">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-600 dark:text-zinc-300">
+              <div className="p-2.5 rounded-xl bg-white/80 dark:bg-[#090d16]/80 border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-mono space-y-1.5 tabular-nums">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-4 gap-y-1 text-slate-600 dark:text-zinc-300">
                   <span>Total: <strong>{calcResult.totalItems}</strong> pcs</span>
                   <span>Stock Cost: <strong className="text-rose-600 dark:text-rose-400">-{formatCurrency(calcResult.totalBuyCost)}</strong></span>
                   <span>Gross Rev: <strong>{formatCurrency(calcResult.grossRev)}</strong></span>
                   <span>Net Profit: <strong className="text-emerald-600 dark:text-emerald-400">{formatCurrency(calcResult.netProfit)}</strong></span>
                 </div>
                 {calcFloatMode === 'market' ? (
-                  <div className="text-[10px] text-amber-700 dark:text-amber-300">
+                  <div className="text-[10px] text-amber-700 dark:text-amber-300 leading-relaxed">
                     Fee + spread loss: <strong>-{formatCurrency(calcResult.feeAndSpreadLoss)}/wk</strong> ({calcResult.marketItemsSold} market + {calcResult.traderItemsSold} trader). Keeping {formatCompactCurrency(calcResult.totalBuyCost)} in Vault instead costs only ~{formatCompactCurrency(calcResult.estFloatInterestCost)}/wk in missed interest.
                   </div>
                 ) : (
-                  <div className="text-[10px] text-emerald-700 dark:text-emerald-300">
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-300 leading-relaxed">
                     Full {calcResult.totalItems} pcs sold to trader (0% fee). Keep <strong>{formatCurrency(calcResult.totalBuyCost)}</strong> liquid in Vault as weekly buying float.
                   </div>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
                 {activeBankProfit > 0 ? (
                   <label className="inline-flex items-center gap-2 text-[11px] font-mono text-slate-700 dark:text-zinc-300 cursor-pointer">
                     <input
@@ -859,12 +864,12 @@ export function BudgetGoalTracker({
                   </span>
                 )}
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
                   {calcFloatMode === 'vault' && calcResult.totalBuyCost > 0 && (
                     <button
                       type="button"
                       onClick={() => handleApplyCalculatedX(true)}
-                      className="px-3 py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-800 dark:text-teal-200 transition-colors"
+                      className="px-3 py-2 sm:py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-800 dark:text-teal-200 transition-colors text-center"
                     >
                       Apply X + Vault Float ({formatCompactCurrency(calcResult.totalBuyCost)})
                     </button>
@@ -872,13 +877,13 @@ export function BudgetGoalTracker({
                   <button
                     type="button"
                     onClick={() => handleApplyCalculatedX(false)}
-                    className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-cyan-500 hover:bg-cyan-400 text-zinc-950 transition-colors"
+                    className="px-3 py-2 sm:py-1.5 rounded-lg text-[11px] font-semibold bg-cyan-500 hover:bg-cyan-400 text-zinc-950 transition-colors text-center"
                   >
                     Apply X = {formatCurrency(calcResult.suggestedX)} ({isNetTravelMode ? 'Net' : 'Gross'})
                   </button>
                 </div>
               </div>
-              <div className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 tabular-nums">
+              <div className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 tabular-nums leading-relaxed">
                 Net X: <strong>{formatCurrency(Math.round(calcResult.netProfit + calcResult.bankAdd))}</strong> &bull; Gross X: <strong>{formatCurrency(Math.round(calcResult.grossRev + calcResult.bankAdd))}</strong> (diff: {formatCurrency(Math.round(calcResult.totalBuyCost))} stock cost auto-adjusts when switching Travel Mode after saving).
               </div>
             </div>
@@ -897,7 +902,7 @@ export function BudgetGoalTracker({
                 step="1"
                 value={flightsGoalInput}
                 onChange={(e) => setFlightsGoalInput(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl text-sm font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 rounded-xl text-base sm:text-sm font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
                 placeholder="14"
               />
             </div>
@@ -909,7 +914,7 @@ export function BudgetGoalTracker({
               <select
                 value={flightsCountryInput}
                 onChange={(e) => setFlightsCountryInput(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl text-sm font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 rounded-xl text-base sm:text-sm font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
               >
                 <option value="all">All Countries (Any flight)</option>
                 {flightDestinations.map((d) => (
@@ -923,27 +928,31 @@ export function BudgetGoalTracker({
 
           {/* Live Waterfall Preview */}
           <div
-            className={`p-3 rounded-xl border text-[11px] font-mono flex flex-wrap items-center gap-x-3 gap-y-1.5 ${
+            className={`p-3 rounded-xl border text-[11px] font-mono flex flex-wrap items-center gap-x-2.5 gap-y-1.5 ${
               draftRemaining < 0
                 ? 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
                 : 'bg-emerald-50/70 dark:bg-emerald-500/[0.07] border-emerald-200 dark:border-emerald-500/25 text-slate-700 dark:text-zinc-200'
             }`}
           >
-            <span><strong>X:</strong> {formatCompactCurrency(draftX)}</span>
-            <span>&minus;</span>
-            <span><strong>E:</strong> {formatCompactCurrency(draftE)}</span>
-            <span>=</span>
-            <strong className={draftRemaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-300'}>
-              {formatCompactCurrency(draftRemaining)} left
-            </strong>
-            <ArrowRight className="w-3.5 h-3.5 opacity-60" />
-            <span>
-              Vault fill: <strong>{formatCompactCurrency(draftToVault)}</strong>
-              {draftVaultShortfall === 0 && draftZ > 0 ? ' (full)' : ''}
+            <span className="inline-flex items-center gap-1.5 flex-wrap">
+              <span><strong>X:</strong> {formatCompactCurrency(draftX)}</span>
+              <span>&minus;</span>
+              <span><strong>E:</strong> {formatCompactCurrency(draftE)}</span>
+              <span>=</span>
+              <strong className={draftRemaining < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-300'}>
+                {formatCompactCurrency(draftRemaining)} left
+              </strong>
             </span>
-            <ArrowRight className="w-3.5 h-3.5 opacity-60" />
-            <span className="text-blue-700 dark:text-blue-300 font-bold">
-              Bank Top-Up (Y): {formatCompactCurrency(draftToBank)}
+            <span className="inline-flex items-center gap-1.5">
+              <ArrowRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
+              <span>
+                Vault fill: <strong>{formatCompactCurrency(draftToVault)}</strong>
+                {draftVaultShortfall === 0 && draftZ > 0 ? ' (full)' : ''}
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-blue-700 dark:text-blue-300 font-bold">
+              <ArrowRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
+              <span>Bank Top-Up (Y): {formatCompactCurrency(draftToBank)}</span>
             </span>
             {draftRemaining < 0 && (
               <span className="w-full text-[10px] font-semibold">
@@ -952,7 +961,7 @@ export function BudgetGoalTracker({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
             <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-zinc-300 cursor-pointer">
               <input
                 type="checkbox"
@@ -962,18 +971,18 @@ export function BudgetGoalTracker({
               />
               <span>Auto-renew weekly cycle</span>
             </label>
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setShowGoalEditor(false)}
-                className="px-3 py-1.5 rounded-xl text-xs font-mono text-slate-600 dark:text-zinc-400 hover:bg-slate-200/70 dark:hover:bg-white/[0.06]"
+                className="px-3 py-2 sm:py-1.5 rounded-xl text-xs font-mono text-slate-600 dark:text-zinc-400 hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-center"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingSettings}
-                className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950 shadow-md shadow-emerald-500/20"
+                className="px-4 py-2 sm:py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950 shadow-md shadow-emerald-500/20 text-center"
               >
                 {savingSettings ? 'Saving...' : 'Save Plan'}
               </button>
@@ -984,7 +993,7 @@ export function BudgetGoalTracker({
 
       {/* Explicit Weekly Verdict Header + Auto-Renew Countdown */}
       <div
-        className={`relative rounded-2xl p-4 border transition-all ${
+        className={`relative rounded-2xl p-3.5 sm:p-4 border transition-all ${
           isAchieved
             ? 'bg-emerald-50/90 dark:bg-emerald-500/[0.10] border-emerald-300/80 dark:border-emerald-500/35'
             : rolloverShort || isDeficit
@@ -993,66 +1002,77 @@ export function BudgetGoalTracker({
         }`}
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                isAchieved
-                  ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                  : rolloverShort || isDeficit
-                  ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
-                  : 'bg-blue-500/15 text-blue-700 dark:text-blue-300'
-              }`}
-            >
-              {isAchieved ? (
-                <CheckCircle2 className="w-5 h-5" />
-              ) : rolloverShort || isDeficit ? (
-                <AlertTriangle className="w-5 h-5" />
-              ) : (
-                <Clock className="w-5 h-5" />
-              )}
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`text-sm sm:text-base font-bold tracking-tight ${
-                    isAchieved
-                      ? 'text-emerald-800 dark:text-emerald-300'
-                      : rolloverShort || isDeficit
-                      ? 'text-rose-800 dark:text-rose-300'
-                      : 'text-slate-900 dark:text-white'
-                  }`}
-                >
-                  {isAchieved
-                    ? 'YES — Weekly plan achieved!'
-                    : rolloverShort
-                    ? `Rollover verified short — ${formatCurrency(bv.verified_topup)} added (planned ${formatCurrency(waterfall.planned_to_bank)})`
-                    : isDeficit
-                    ? 'Not yet — Expenses exceed income so far'
-                    : `In Progress — ${verif.checks_passed || 0}/4 checks passed`}
-                </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/80 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-300">
-                  {verif.checks_passed || 0}/{verif.total_checks || 4} verified
-                </span>
+          <div className="min-w-0 space-y-1.5 md:space-y-0">
+            <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
+              <div
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  isAchieved
+                    ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                    : rolloverShort || isDeficit
+                    ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                    : 'bg-blue-500/15 text-blue-700 dark:text-blue-300'
+                }`}
+              >
+                {isAchieved ? (
+                  <CheckCircle2 className="w-5 h-5" />
+                ) : rolloverShort || isDeficit ? (
+                  <AlertTriangle className="w-5 h-5" />
+                ) : (
+                  <Clock className="w-5 h-5" />
+                )}
               </div>
-              <p className="text-xs font-mono text-slate-600 dark:text-zinc-300 mt-1">
-                Day {cycle.days_elapsed} of 7 &bull; Net saved so far: <strong>{formatCurrency(currentWeek.net_saved)}</strong>
-                {!verif.income?.passed && cycle.days_remaining > 0.1 && (
-                  <> &bull; Need <strong>~{formatCurrency(cycle.needed_per_day)}/day</strong> more income to hit X</>
-                )}
-                {bv.rollover_verified && bv.kept_outside_bank > 0 && (
-                  <> &bull; <strong className="text-amber-700 dark:text-amber-300">{formatCurrency(bv.kept_outside_bank)} kept outside bank</strong></>
-                )}
-              </p>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className={`text-sm sm:text-base font-bold tracking-tight leading-snug ${
+                      isAchieved
+                        ? 'text-emerald-800 dark:text-emerald-300'
+                        : rolloverShort || isDeficit
+                        ? 'text-rose-800 dark:text-rose-300'
+                        : 'text-slate-900 dark:text-white'
+                    }`}
+                  >
+                    {isAchieved
+                      ? 'YES — Weekly plan achieved!'
+                      : rolloverShort
+                      ? `Rollover verified short — ${formatCurrency(bv.verified_topup)} added (planned ${formatCurrency(waterfall.planned_to_bank)})`
+                      : isDeficit
+                      ? 'Not yet — Expenses exceed income so far'
+                      : `In Progress — ${verif.checks_passed || 0}/4 checks passed`}
+                  </span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/80 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-zinc-300 shrink-0">
+                    {verif.checks_passed || 0}/{verif.total_checks || 4} verified
+                  </span>
+                </div>
+                <p className="hidden sm:block text-xs font-mono text-slate-600 dark:text-zinc-300 mt-1">
+                  Day {cycle.days_elapsed} of 7 &bull; Net saved so far: <strong>{formatCurrency(currentWeek.net_saved)}</strong>
+                  {!verif.income?.passed && cycle.days_remaining > 0.1 && (
+                    <> &bull; Need <strong>~{formatCurrency(cycle.needed_per_day)}/day</strong> more income to hit X</>
+                  )}
+                  {bv.rollover_verified && bv.kept_outside_bank > 0 && (
+                    <> &bull; <strong className="text-amber-700 dark:text-amber-300">{formatCurrency(bv.kept_outside_bank)} kept outside bank</strong></>
+                  )}
+                </p>
+              </div>
             </div>
+            <p className="sm:hidden text-[11px] font-mono text-slate-600 dark:text-zinc-300 leading-relaxed">
+              Day {cycle.days_elapsed} of 7 &bull; Net saved so far: <strong>{formatCurrency(currentWeek.net_saved)}</strong>
+              {!verif.income?.passed && cycle.days_remaining > 0.1 && (
+                <> &bull; Need <strong>~{formatCurrency(cycle.needed_per_day)}/day</strong> more income to hit X</>
+              )}
+              {bv.rollover_verified && bv.kept_outside_bank > 0 && (
+                <> &bull; <strong className="text-amber-700 dark:text-amber-300">{formatCurrency(bv.kept_outside_bank)} kept outside bank</strong></>
+              )}
+            </p>
           </div>
 
           <div
-            className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/80 dark:bg-[#090d16]/75 border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs shrink-0 self-start md:self-auto"
+            className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white/80 dark:bg-[#090d16]/75 border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs shrink-0 w-full md:w-auto"
             title={`Current cycle ends at ${endTct}`}
           >
             <RefreshCw className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <div>
-              <span className="text-[10px] text-slate-500 dark:text-zinc-400 block leading-none mb-0.5">
+            <div className="flex-1 flex items-center justify-between md:block gap-2">
+              <span className="text-[10px] text-slate-500 dark:text-zinc-400 md:block leading-none md:mb-0.5">
                 {settings.auto_renew ? 'Auto-renews in' : 'Week ends in'}
               </span>
               <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
@@ -1066,10 +1086,10 @@ export function BudgetGoalTracker({
       {/* 4-Step Waterfall Verification Cards */}
       <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         {/* ① Income Goal (X) */}
-        <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-[#0d1424]/75 border border-slate-200/80 dark:border-white/[0.08] min-w-0 space-y-2">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-slate-50/90 dark:bg-[#0d1424]/75 border border-slate-200/80 dark:border-white/[0.08] min-w-0 space-y-1.5 sm:space-y-2">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-medium truncate">① Income Goal (X)</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full border ${
+            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full border shrink-0 ${
               verif.income?.passed
                 ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
                 : 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/25'
@@ -1077,7 +1097,7 @@ export function BudgetGoalTracker({
               {verif.income?.passed ? 'HIT' : 'OPEN'}
             </span>
           </div>
-          <div className="text-sm sm:text-base xl:text-[17px] font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums whitespace-nowrap">
+          <div className="text-[15px] sm:text-base xl:text-[17px] font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums truncate">
             {currentWeek.income.total >= 0 ? '+' : ''}{formatCurrency(currentWeek.income.total)}
           </div>
           <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
@@ -1092,10 +1112,10 @@ export function BudgetGoalTracker({
         </div>
 
         {/* ② Expense Budget (E) */}
-        <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-[#0d1424]/75 border border-slate-200/80 dark:border-white/[0.08] min-w-0 space-y-2">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-slate-50/90 dark:bg-[#0d1424]/75 border border-slate-200/80 dark:border-white/[0.08] min-w-0 space-y-1.5 sm:space-y-2">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-medium truncate">② Expense Budget (E)</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full border ${
+            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full border shrink-0 ${
               verif.expense?.passed
                 ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
                 : 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'
@@ -1103,7 +1123,7 @@ export function BudgetGoalTracker({
               {verif.expense?.passed ? 'OK' : 'OVER'}
             </span>
           </div>
-          <div className={`text-sm sm:text-base xl:text-[17px] font-mono font-bold tabular-nums whitespace-nowrap ${
+          <div className={`text-[15px] sm:text-base xl:text-[17px] font-mono font-bold tabular-nums truncate ${
             verif.expense?.passed ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'
           }`}>
             -{formatCurrency(currentWeek.expense.total)}
@@ -1121,12 +1141,12 @@ export function BudgetGoalTracker({
         </div>
 
         {/* ③ Faction Vault Emergency Target (Z) */}
-        <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-[#0d1424]/75 border border-slate-200/80 dark:border-white/[0.08] min-w-0 space-y-2">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-slate-50/90 dark:bg-[#0d1424]/75 border border-slate-200/80 dark:border-white/[0.08] min-w-0 space-y-1.5 sm:space-y-2">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-medium truncate flex items-center gap-1">
               <ShieldCheck className="w-3 h-3 text-teal-500 shrink-0" /> ③ Vault Target (Z)
             </span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full border ${
+            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full border shrink-0 ${
               verif.vault?.passed
                 ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
                 : 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/25'
@@ -1134,7 +1154,7 @@ export function BudgetGoalTracker({
               {waterfall.vault_target <= 0 ? 'OFF' : verif.vault?.passed ? 'FULL' : 'FILL'}
             </span>
           </div>
-          <div className="text-sm sm:text-base xl:text-[17px] font-mono font-bold text-teal-700 dark:text-teal-300 tabular-nums whitespace-nowrap">
+          <div className="text-[15px] sm:text-base xl:text-[17px] font-mono font-bold text-teal-700 dark:text-teal-300 tabular-nums truncate">
             {formatCurrency(waterfall.vault_current)}
           </div>
           <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
@@ -1150,12 +1170,12 @@ export function BudgetGoalTracker({
         </div>
 
         {/* ④ Verified Bank Top-Up (Y) */}
-        <div className="p-3.5 rounded-2xl bg-blue-50/50 dark:bg-[#0d1629]/80 border border-blue-200/80 dark:border-blue-500/25 min-w-0 space-y-2">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-blue-50/50 dark:bg-[#0d1629]/80 border border-blue-200/80 dark:border-blue-500/25 min-w-0 space-y-1.5 sm:space-y-2">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] text-slate-600 dark:text-zinc-300 font-medium truncate flex items-center gap-1">
               <Landmark className="w-3 h-3 text-blue-500 shrink-0" /> ④ Bank Top-Up (Y)
             </span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full border ${
+            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full border shrink-0 ${
               bv.status === 'verified_met'
                 ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
                 : bv.status === 'verified_short'
@@ -1165,7 +1185,7 @@ export function BudgetGoalTracker({
               {bv.status === 'verified_met' ? 'VERIFIED' : bv.status === 'verified_short' ? 'SHORT' : 'PENDING'}
             </span>
           </div>
-          <div className="text-sm sm:text-base xl:text-[17px] font-mono font-bold text-blue-700 dark:text-blue-300 tabular-nums whitespace-nowrap">
+          <div className="text-[15px] sm:text-base xl:text-[17px] font-mono font-bold text-blue-700 dark:text-blue-300 tabular-nums truncate">
             {bv.rollover_verified
               ? `${bv.verified_topup >= 0 ? '+' : ''}${formatCurrency(bv.verified_topup)}`
               : `Plan: ${formatCurrency(waterfall.planned_to_bank)}`}
@@ -1291,15 +1311,20 @@ export function BudgetGoalTracker({
       </div>
 
       {/* 8-Week Income vs Expense SVG Chart */}
-      <div className="relative rounded-2xl p-4 bg-slate-50/80 dark:bg-[#090d16]/75 border border-slate-200/80 dark:border-white/[0.07]">
+      <div className="relative rounded-2xl p-3.5 sm:p-4 bg-slate-50/80 dark:bg-[#090d16]/75 border border-slate-200/80 dark:border-white/[0.07]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">
-              8-Week Income vs. Expense Trend
-            </h2>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">
+                8-Week Income vs. Expense Trend
+              </h2>
+            </div>
+            <span className="sm:hidden text-[10px] font-mono text-slate-400 dark:text-zinc-500 shrink-0">
+              Tap bar · Swipe ↔
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono text-slate-600 dark:text-zinc-400">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono text-slate-600 dark:text-zinc-400">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> Income ({isNetTravelMode ? 'Net Travel' : 'Gross'})
             </span>
@@ -1314,10 +1339,10 @@ export function BudgetGoalTracker({
           </div>
         </div>
 
-        <div className="w-full overflow-x-auto">
+        <div className="w-full overflow-x-auto pb-1">
           <svg
             viewBox={`0 0 ${svgW} ${svgH}`}
-            className="w-full min-w-[520px] h-auto select-none"
+            className="w-full min-w-[460px] sm:min-w-0 h-auto select-none"
             role="img"
             aria-label="8-week income versus expenses comparison chart"
           >
@@ -1422,9 +1447,9 @@ export function BudgetGoalTracker({
         {/* Inspected Week Breakdown Strip */}
         {inspectedWeek && (
           <div className="mt-3 p-3 rounded-xl bg-white/90 dark:bg-[#0c1220]/90 border border-slate-200/80 dark:border-white/[0.07] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-[11px] font-mono">
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center justify-between sm:justify-start gap-2 flex-wrap">
               <span className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-emerald-500" />
+                <Calendar className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                 {inspectedWeek.label}
                 {inspectedWeek.is_current && (
                   <span className="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-300 text-[9px]">LIVE</span>
@@ -1435,7 +1460,7 @@ export function BudgetGoalTracker({
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-slate-600 dark:text-zinc-400">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-4 gap-y-1.5 tabular-nums text-slate-600 dark:text-zinc-400">
               <span>
                 {isNetTravelMode ? 'Travel Profit' : 'Travel Sales'}:{' '}
                 <strong className={inspectedWeek.income.travel_sales >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
@@ -1443,7 +1468,7 @@ export function BudgetGoalTracker({
                 </strong>
               </span>
               <span>Bank Int: <strong className="text-blue-600 dark:text-blue-400">+{formatCompactCurrency(inspectedWeek.income.bank_interest)}</strong></span>
-              <span>
+              <span className="col-span-2 sm:col-span-1">
                 Bank Top-Up:{' '}
                 {inspectedWeek.bank_verification?.rollover_verified ? (
                   <strong className="text-blue-600 dark:text-blue-300">
@@ -1477,7 +1502,7 @@ export function BudgetGoalTracker({
           <button
             type="button"
             onClick={openBlankAdd}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs transition-all shadow-md shadow-emerald-500/20 self-start sm:self-auto"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs transition-all shadow-md shadow-emerald-500/20 w-full sm:w-auto sm:self-auto shrink-0"
           >
             <Plus className="w-3.5 h-3.5" /> Add Budget Item
           </button>
@@ -1494,7 +1519,7 @@ export function BudgetGoalTracker({
                 key={preset.key}
                 type="button"
                 onClick={() => openPresetAdd(preset)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-mono bg-slate-100 hover:bg-emerald-50 dark:bg-white/[0.04] dark:hover:bg-emerald-500/15 border border-slate-200 hover:border-emerald-300 dark:border-white/[0.08] dark:hover:border-emerald-500/30 text-slate-700 hover:text-emerald-700 dark:text-zinc-300 dark:hover:text-emerald-300 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] font-mono bg-slate-100 hover:bg-emerald-50 dark:bg-white/[0.04] dark:hover:bg-emerald-500/15 border border-slate-200 hover:border-emerald-300 dark:border-white/[0.08] dark:hover:border-emerald-500/30 text-slate-700 hover:text-emerald-700 dark:text-zinc-300 dark:hover:text-emerald-300 transition-colors"
                 title={`Estimated from ${preset.price_source === 'your_history' ? 'your purchase history' : 'Torn market value'}: ${formatCurrency(preset.unit_price)} each`}
               >
                 <Plus className="w-3 h-3" />
@@ -1511,7 +1536,7 @@ export function BudgetGoalTracker({
         {showItemForm && (
           <form
             onSubmit={handleSubmitItem}
-            className="p-4 rounded-2xl bg-slate-50/95 dark:bg-[#0b1120]/95 border border-emerald-200/80 dark:border-emerald-500/25 space-y-3"
+            className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/95 dark:bg-[#0b1120]/95 border border-emerald-200/80 dark:border-emerald-500/25 space-y-3"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-900 dark:text-white">
@@ -1522,25 +1547,25 @@ export function BudgetGoalTracker({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
-              <div className="lg:col-span-2">
+            <div className="grid grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+              <div className="col-span-2">
                 <label className="block text-[11px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Item / Expense Name</label>
                 <input
                   type="text"
                   value={formState.label}
                   onChange={(e) => handleFormField('label', e.target.value)}
                   placeholder="e.g. Xanax or Candies"
-                  className="w-full px-3 py-2 rounded-xl text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl text-base sm:text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
                   required
                 />
               </div>
 
-              <div>
+              <div className="col-span-2 lg:col-span-1">
                 <label className="block text-[11px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Category</label>
                 <select
                   value={formState.category}
                   onChange={(e) => handleFormField('category', e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl text-base sm:text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
                 >
                   <option value="drug">Drug (Xanax, etc.)</option>
                   <option value="candy">Candy</option>
@@ -1559,7 +1584,7 @@ export function BudgetGoalTracker({
                   min="1"
                   value={formState.planned_qty}
                   onChange={(e) => handleFormField('planned_qty', e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl text-base sm:text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
                 />
               </div>
 
@@ -1571,11 +1596,11 @@ export function BudgetGoalTracker({
                   value={formState.unit_price}
                   onChange={(e) => handleFormField('unit_price', e.target.value)}
                   placeholder="825000"
-                  className="w-full px-3 py-2 rounded-xl text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl text-base sm:text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
                 />
               </div>
 
-              <div>
+              <div className="col-span-2 lg:col-span-1">
                 <label className="block text-[11px] font-mono text-slate-500 dark:text-zinc-400 mb-1">Weekly Budget ($)</label>
                 <input
                   type="number"
@@ -1583,24 +1608,24 @@ export function BudgetGoalTracker({
                   value={formState.weekly_budget}
                   onChange={(e) => handleFormField('weekly_budget', e.target.value)}
                   placeholder="Auto"
-                  className="w-full px-3 py-2 rounded-xl text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl text-base sm:text-xs font-mono glass-input text-slate-900 dark:text-white focus:outline-none"
                 />
               </div>
             </div>
 
             {formError && <p className="text-xs font-mono text-rose-600 dark:text-rose-400">{formError}</p>}
 
-            <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
               <span className="text-[10px] font-mono text-slate-400 dark:text-zinc-500">
                 {formState.item_id
                   ? `Exact Torn item match (#${formState.item_id})`
                   : `Auto-matches by ${formState.category} category & name`}
               </span>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={() => { setShowItemForm(false); setEditingItemId(null); }} className="px-3 py-1.5 rounded-xl text-xs font-mono text-slate-600 dark:text-zinc-400 hover:bg-slate-200/70 dark:hover:bg-white/[0.06]">
+              <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                <button type="button" onClick={() => { setShowItemForm(false); setEditingItemId(null); }} className="px-3 py-2 sm:py-1.5 rounded-xl text-xs font-mono text-slate-600 dark:text-zinc-400 hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-center">
                   Cancel
                 </button>
-                <button type="submit" disabled={savingItem} className="inline-flex items-center gap-1 px-4 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950">
+                <button type="submit" disabled={savingItem} className="inline-flex items-center justify-center gap-1 px-4 py-2 sm:py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950">
                   <Check className="w-3.5 h-3.5" />
                   {savingItem ? 'Saving...' : editingItemId ? 'Update Item' : 'Save Item'}
                 </button>
@@ -1609,8 +1634,114 @@ export function BudgetGoalTracker({
           </form>
         )}
 
-        {/* Budget Items Table */}
-        <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/60 dark:bg-[#090d16]/60 overflow-x-auto">
+        {/* Mobile Cards View — Budget Items */}
+        <div className="space-y-2.5 md:hidden">
+          {budgetItems.length === 0 ? (
+            <div className="py-7 px-4 text-center text-xs font-mono text-slate-500 dark:text-zinc-400 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/60 dark:bg-[#090d16]/60">
+              No planned weekly items yet. Use the quick-add chips above (like <strong>Xanax</strong> or <strong>Candies</strong>) to build your Expense Budget (E).
+            </div>
+          ) : (
+            budgetItems.map((item) => {
+              const catMeta = CATEGORY_META[item.category] || CATEGORY_META.item;
+              const barPct = Math.min(100, Math.max(0, item.percent_used || 0));
+              const barColor =
+                item.status === 'over_budget'
+                  ? 'bg-rose-500'
+                  : item.status === 'near_limit'
+                  ? 'bg-amber-500'
+                  : 'bg-emerald-500';
+
+              return (
+                <div
+                  key={item.id}
+                  className="p-3.5 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white/70 dark:bg-[#090d16]/75 font-mono text-xs space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold text-slate-900 dark:text-white truncate">{item.label}</span>
+                        <span className={`text-[9px] px-1.5 py-0.5 rounded-full border shrink-0 ${catMeta.badge}`}>{catMeta.label}</span>
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-zinc-400 mt-0.5 tabular-nums">
+                        Plan: {item.planned_qty} × {formatCompactCurrency(item.unit_price)} &bull; {item.actual_qty} bought
+                      </div>
+                    </div>
+                    <div className="inline-flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditItem(item)}
+                        className="p-2 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:text-zinc-400 dark:hover:text-emerald-300 dark:hover:bg-emerald-500/10 transition-colors"
+                        title="Edit item"
+                        aria-label={`Edit ${item.label}`}
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item.id)}
+                        disabled={deletingId === item.id}
+                        className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:text-zinc-400 dark:hover:text-rose-300 dark:hover:bg-rose-500/10 disabled:opacity-40 transition-colors"
+                        title="Remove item"
+                        aria-label={`Delete ${item.label}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-2 tabular-nums">
+                    <div>
+                      <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Spent</span>
+                      <span className={item.status === 'over_budget' ? 'font-bold text-rose-600 dark:text-rose-400 text-sm' : 'font-bold text-slate-900 dark:text-white text-sm'}>
+                        {formatCurrency(item.actual_spent)}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Budget</span>
+                      <span className="font-semibold text-slate-700 dark:text-zinc-200">
+                        {formatCurrency(item.weekly_budget)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-[10px] mb-1 tabular-nums">
+                      <span className={item.status === 'over_budget' ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-500 dark:text-zinc-400'}>
+                        {item.percent_used.toFixed(0)}% used
+                      </span>
+                      <span className="text-slate-500 dark:text-zinc-400">
+                        {item.remaining_budget >= 0
+                          ? `${formatCompactCurrency(item.remaining_budget)} left`
+                          : `${formatCompactCurrency(Math.abs(item.remaining_budget))} over`}
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
+                      <div className={`h-full rounded-full transition-all ${barColor}`} style={{ width: `${barPct}%` }} />
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+
+          {currentWeek.unbudgeted_spent > 0 && (
+            <div className="p-3 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-slate-50/70 dark:bg-white/[0.02] font-mono text-xs flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-slate-700 dark:text-zinc-300 font-medium">Other / Unbudgeted</div>
+                <div className="text-[10px] text-slate-400 dark:text-zinc-500">
+                  Total wk expense: <strong className="text-slate-700 dark:text-zinc-200">{formatCurrency(currentWeek.expense.total)}</strong>
+                  {!isNetTravelMode && currentWeek.expense.travel_abroad > 0 && ` (incl. ${formatCompactCurrency(currentWeek.expense.travel_abroad)} travel)`}
+                </div>
+              </div>
+              <span className="font-bold tabular-nums text-amber-700 dark:text-amber-300 shrink-0">
+                {formatCurrency(currentWeek.unbudgeted_spent)}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Budget Items Table */}
+        <div className="hidden md:block rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/60 dark:bg-[#090d16]/60 overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[640px]">
             <thead>
               <tr className="border-b border-slate-200 dark:border-white/[0.07] text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400 bg-slate-50/80 dark:bg-white/[0.02]">
@@ -1715,10 +1846,115 @@ export function BudgetGoalTracker({
 
       {/* Verified Weekly History Table */}
       <div className="relative space-y-2.5">
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">
-          Weekly History &amp; Verified Rollovers (Auto-Renewed)
-        </h2>
-        <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/60 dark:bg-[#090d16]/60 overflow-x-auto">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">
+            Weekly History &amp; Verified Rollovers (Auto-Renewed)
+          </h2>
+        </div>
+
+        {/* Mobile Cards View — Weekly History */}
+        <div className="space-y-2.5 md:hidden">
+          {[...weeks].reverse().map((w) => {
+            const wbv = w.bank_verification || {};
+            const isSelected = w.index === activeWeekIdx;
+            return (
+              <button
+                key={w.key}
+                type="button"
+                onClick={() => setSelectedWeekIdx(w.index)}
+                className={`w-full text-left p-3.5 rounded-2xl border font-mono text-xs space-y-2.5 transition-colors ${
+                  isSelected
+                    ? 'bg-emerald-50/70 dark:bg-emerald-500/[0.08] border-emerald-300/80 dark:border-emerald-500/35'
+                    : 'bg-white/70 dark:bg-[#090d16]/75 border-slate-200/80 dark:border-white/[0.08]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                    <span className="font-semibold text-slate-900 dark:text-white">{w.label}</span>
+                    {w.is_current && (
+                      <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/25">
+                        Current
+                      </span>
+                    )}
+                  </div>
+                  <div className="shrink-0">
+                    {w.goal_achieved ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 font-semibold">
+                        <CheckCircle2 className="w-3 h-3" /> Achieved
+                      </span>
+                    ) : wbv.status === 'verified_short' ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25">
+                        Short
+                      </span>
+                    ) : w.is_current ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30">
+                        <Clock className="w-3 h-3" /> {w.verification?.checks_passed || 0}/4
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-slate-100 dark:bg-white/[0.05] text-slate-500 dark:text-zinc-400 border border-slate-200 dark:border-white/[0.08]">
+                        Missed
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 tabular-nums">
+                  <div>
+                    <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Income</span>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                      {w.income.total >= 0 ? '+' : ''}{formatCompactCurrency(w.income.total)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Expenses</span>
+                    <span className="text-rose-600 dark:text-rose-400 font-semibold">
+                      -{formatCompactCurrency(w.expense.total)}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Net Saved</span>
+                    <span className={`font-bold ${w.net_saved >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}`}>
+                      {w.net_saved >= 0 ? '+' : ''}{formatCompactCurrency(w.net_saved)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.05] text-[10.5px] tabular-nums">
+                  <div className="flex items-center gap-2.5 text-slate-500 dark:text-zinc-400">
+                    <span>
+                      Vault:{' '}
+                      <strong className="text-teal-600 dark:text-teal-400">
+                        {(w.vault_flow?.net || 0) >= 0 ? '+' : ''}{formatCompactCurrency(w.vault_flow?.net || 0)}
+                      </strong>
+                    </span>
+                    <span>
+                      Flights:{' '}
+                      {w.flights?.goal_target > 0 ? (
+                        <strong className={w.flights.goal_passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-zinc-200'}>
+                          {w.flights.goal_completed}/{w.flights.goal_target} {w.flights.goal_country_short}
+                        </strong>
+                      ) : (
+                        <strong className="text-slate-700 dark:text-zinc-200">{w.flights?.total_flights || 0}</strong>
+                      )}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    {wbv.rollover_verified ? (
+                      <span className={wbv.status === 'verified_met' ? 'font-bold text-blue-600 dark:text-blue-300' : 'font-bold text-amber-600 dark:text-amber-300'}>
+                        {wbv.verified_topup >= 0 ? '+' : ''}{formatCompactCurrency(wbv.verified_topup)}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400 dark:text-zinc-500">Top-up: Pending</span>
+                    )}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Desktop Weekly History Table */}
+        <div className="hidden md:block rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/60 dark:bg-[#090d16]/60 overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[740px]">
             <thead>
               <tr className="border-b border-slate-200 dark:border-white/[0.07] text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400 bg-slate-50/80 dark:bg-white/[0.02]">

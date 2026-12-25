@@ -551,44 +551,55 @@ export function BankCompoundingChart({
   const isModified = isManualRate || (termChoice && termChoice !== 'auto') || reinvestSource !== 'goal' || depositMode !== 'once';
 
   return (
-    <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden transition-all border-blue-200/80 dark:border-blue-500/20 space-y-5">
+    <div className="glass-panel rounded-2xl sm:rounded-3xl p-3.5 sm:p-7 shadow-xl relative overflow-hidden transition-all border-blue-200/80 dark:border-blue-500/20 space-y-4 sm:space-y-5">
       {/* Subtle Ambient Glow */}
       <div className="absolute -top-24 -right-24 w-80 h-80 bg-blue-500/[0.09] dark:bg-blue-500/[0.11] rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 left-1/4 w-72 h-72 bg-violet-500/[0.06] dark:bg-violet-500/[0.07] rounded-full blur-3xl pointer-events-none" />
 
       {/* Header */}
       <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-white/[0.07]">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0 shadow-sm">
-            <Landmark className="w-4 h-4" />
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0 shadow-sm mt-0.5 sm:mt-0">
+              <Landmark className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h1 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5 sm:gap-2 flex-wrap leading-snug">
+                <span>City Bank Compound Forecast</span>
+                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/25">
+                  {isManualRate
+                    ? `What-If: +${effectiveTermRatePct.toFixed(2)}%/${termMeta.short_label || termMeta.key}`
+                    : `+${effectiveTermRatePct.toFixed(2)}% / ${termMeta.label}`}
+                </span>
+              </h1>
+              <p className="hidden sm:flex text-xs text-slate-500 dark:text-zinc-400 mt-0.5 items-center gap-2 flex-wrap">
+                <span>{getRateSourceLabel(rateInfo?.primary_source)}</span>
+                <span>&bull;</span>
+                <span className="font-mono text-[11px]">
+                  Merits: {rateInfo?.bank_merits ?? 0}/10
+                  {rateInfo?.has_tci_stock ? ' · TCI +10%' : ''}
+                  {` · APR ${termMeta.effective_apr_pct?.toFixed(2) ?? '0'}%`}
+                </span>
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-2 flex-wrap">
-              City Bank Compound Forecast
-              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/25">
-                {isManualRate
-                  ? `What-If: +${effectiveTermRatePct.toFixed(2)}%/${termMeta.short_label || termMeta.key}`
-                  : `+${effectiveTermRatePct.toFixed(2)}% / ${termMeta.label}`}
-              </span>
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 flex items-center gap-2 flex-wrap">
-              <span>{getRateSourceLabel(rateInfo?.primary_source)}</span>
-              <span>&bull;</span>
-              <span className="font-mono text-[11px]">
-                Merits: {rateInfo?.bank_merits ?? 0}/10
-                {rateInfo?.has_tci_stock ? ' · TCI +10%' : ''}
-                {` · APR ${termMeta.effective_apr_pct?.toFixed(2) ?? '0'}%`}
-              </span>
-            </p>
-          </div>
+          <p className="sm:hidden text-[11px] text-slate-500 dark:text-zinc-400 flex items-center gap-1.5 flex-wrap leading-relaxed">
+            <span>{getRateSourceLabel(rateInfo?.primary_source)}</span>
+            <span>&bull;</span>
+            <span className="font-mono">
+              Merits: {rateInfo?.bank_merits ?? 0}/10
+              {rateInfo?.has_tci_stock ? ' · TCI +10%' : ''}
+              {` · APR ${termMeta.effective_apr_pct?.toFixed(2) ?? '0'}%`}
+            </span>
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
           {isModified && (
             <button
               type="button"
               onClick={handleResetAuto}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 border border-amber-200 dark:border-amber-500/25 text-amber-700 dark:text-amber-300 transition-colors"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-mono bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 border border-amber-200 dark:border-amber-500/25 text-amber-700 dark:text-amber-300 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Reset Auto
             </button>
@@ -597,7 +608,7 @@ export function BankCompoundingChart({
             type="button"
             onClick={handleRefreshRates}
             disabled={refreshingRates}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 border border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-blue-300 disabled:opacity-50 transition-colors"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-mono bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 border border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-blue-300 disabled:opacity-50 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshingRates ? 'animate-spin' : ''}`} />
             {refreshingRates ? 'Refreshing...' : 'Refresh Rates'}
@@ -618,10 +629,10 @@ export function BankCompoundingChart({
             <span className="text-[11px] sm:text-xs text-slate-500 dark:text-zinc-400 font-medium truncate">Current Investment</span>
             <Landmark className="w-3.5 h-3.5 text-blue-500 shrink-0" />
           </div>
-          <div className="text-sm sm:text-base xl:text-[17px] font-mono font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums whitespace-nowrap">
+          <div className="text-[13px] sm:text-base xl:text-[17px] font-mono font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums truncate">
             {formatCurrency(currentInvPrincipal)}
           </div>
-          <span className="text-[10px] font-mono text-slate-400 dark:text-zinc-500 block mt-1 tabular-nums">
+          <span className="text-[10px] font-mono text-slate-400 dark:text-zinc-500 block mt-1 tabular-nums truncate">
             {compounding.active_investment
               ? `Next payout: ${formatCompactCurrency(compounding.active_investment.total_at_maturity)}`
               : 'Synced from Bank & Vault'}
@@ -633,10 +644,10 @@ export function BankCompoundingChart({
             <span className="text-[11px] sm:text-xs text-slate-600 dark:text-zinc-300 font-medium truncate">Selected Term ({termMeta.short_label || termMeta.key})</span>
             <CalendarCheck2 className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
           </div>
-          <div className="text-sm sm:text-base xl:text-[17px] font-mono font-bold text-cyan-700 dark:text-cyan-300 mt-1.5 tabular-nums whitespace-nowrap">
+          <div className="text-[13px] sm:text-base xl:text-[17px] font-mono font-bold text-cyan-700 dark:text-cyan-300 mt-1.5 tabular-nums truncate">
             {formatCurrency(singleTermData.end_value)}
           </div>
-          <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 block mt-1 tabular-nums">
+          <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 block mt-1 tabular-nums truncate">
             +{formatCompactCurrency(singleTermData.profit)} (+{effectiveTermRatePct.toFixed(2)}%)
           </span>
         </div>
@@ -646,10 +657,10 @@ export function BankCompoundingChart({
             <span className="text-[11px] sm:text-xs text-slate-600 dark:text-zinc-300 font-medium truncate">Est. in 1 Month (30d)</span>
             <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
           </div>
-          <div className="text-sm sm:text-base xl:text-[17px] font-mono font-bold text-emerald-700 dark:text-emerald-300 mt-1.5 tabular-nums whitespace-nowrap">
+          <div className="text-[13px] sm:text-base xl:text-[17px] font-mono font-bold text-emerald-700 dark:text-emerald-300 mt-1.5 tabular-nums truncate">
             {formatCurrency(withSavingSim.milestones.month_1.total_balance)}
           </div>
-          <span className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 block mt-1 tabular-nums">
+          <span className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 block mt-1 tabular-nums truncate">
             Base: {formatCompactCurrency(interestOnlySim.milestones.month_1.total_balance)}
           </span>
         </div>
@@ -659,10 +670,10 @@ export function BankCompoundingChart({
             <span className="text-[11px] sm:text-xs text-slate-600 dark:text-zinc-300 font-medium truncate">Est. in 2 Months (60d)</span>
             <Sparkles className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 shrink-0" />
           </div>
-          <div className="text-sm sm:text-base xl:text-[17px] font-mono font-bold text-violet-700 dark:text-violet-300 mt-1.5 tabular-nums whitespace-nowrap">
+          <div className="text-[13px] sm:text-base xl:text-[17px] font-mono font-bold text-violet-700 dark:text-violet-300 mt-1.5 tabular-nums truncate">
             {formatCurrency(withSavingSim.milestones.month_2.total_balance)}
           </div>
-          <span className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 block mt-1 tabular-nums">
+          <span className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 block mt-1 tabular-nums truncate">
             Base: {formatCompactCurrency(interestOnlySim.milestones.month_2.total_balance)}
             {c2Diff2M > 0 && ` (+${formatCompactCurrency(c2Diff2M)})`}
           </span>
@@ -672,11 +683,11 @@ export function BankCompoundingChart({
       {/* Shared Controls Bar */}
       <div className="relative p-3.5 rounded-2xl bg-slate-50/90 dark:bg-[#090d16]/80 border border-slate-200/80 dark:border-white/[0.07] space-y-2.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-400 flex items-center gap-1">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+            <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-400 flex items-center gap-1 shrink-0">
               <SlidersHorizontal className="w-3.5 h-3.5" /> Term:
             </span>
-            <div className="flex flex-wrap items-center gap-0.5 bg-white dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-xl text-[11px] font-mono">
+            <div className="grid grid-cols-3 sm:inline-flex items-center gap-0.5 bg-white dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-xl text-[11px] font-mono w-full sm:w-auto">
               {TERM_OPTIONS.map((opt) => {
                 const selected = (termChoice ?? settings?.bank_term_preference ?? 'auto') === opt.key;
                 const optRate = opt.key !== 'auto' ? rateInfo?.terms?.[opt.key]?.term_rate_pct : null;
@@ -686,7 +697,7 @@ export function BankCompoundingChart({
                     type="button"
                     onClick={() => handleTermClick(opt.key)}
                     title={optRate ? `${opt.label}: +${optRate.toFixed(2)}% per term` : 'Follow active Bank & Vault term'}
-                    className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                    className={`px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg transition-all whitespace-nowrap text-center ${
                       selected
                         ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold border border-blue-500/25'
                         : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
@@ -702,8 +713,8 @@ export function BankCompoundingChart({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono">
-            <label className="flex items-center gap-1.5 text-slate-500 dark:text-zinc-400">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 text-[11px] font-mono w-full lg:w-auto">
+            <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-slate-500 dark:text-zinc-400">
               <span>Budgeted Saving:</span>
               <select
                 value={reinvestSource}
@@ -714,7 +725,7 @@ export function BankCompoundingChart({
                     setCustomReinvest(String(Math.round(weeklyGoal || 5000000)));
                   }
                 }}
-                className="px-2 py-1 rounded-lg glass-input text-slate-900 dark:text-white focus:outline-none"
+                className="w-full sm:w-auto px-2.5 py-1.5 sm:py-1 rounded-lg glass-input text-base sm:text-[11px] text-slate-900 dark:text-white focus:outline-none"
               >
                 <option value="goal">Planned Bank Y ({formatCompactCurrency(weeklyGoal)})</option>
                 <option value="avg">4-Wk Avg ({formatCompactCurrency(avgWeeklySaved)})</option>
@@ -730,11 +741,11 @@ export function BankCompoundingChart({
                 value={customReinvest}
                 onChange={(e) => setCustomReinvest(e.target.value)}
                 placeholder="$ amount"
-                className="w-28 px-2.5 py-1 rounded-lg glass-input text-slate-900 dark:text-white focus:outline-none"
+                className="w-full sm:w-28 px-2.5 py-1.5 sm:py-1 rounded-lg glass-input text-base sm:text-[11px] text-slate-900 dark:text-white focus:outline-none"
               />
             )}
 
-            <label className="flex items-center gap-1.5 text-slate-500 dark:text-zinc-400" title="Leave blank to auto-use Bank & Vault / live Torn rate">
+            <label className="flex items-center justify-between sm:justify-start gap-1.5 text-slate-500 dark:text-zinc-400" title="Leave blank to auto-use Bank & Vault / live Torn rate">
               <span>Rate %/{termMeta.short_label || termMeta.key}:</span>
               <input
                 type="number"
@@ -743,7 +754,7 @@ export function BankCompoundingChart({
                 value={manualRatePct}
                 onChange={(e) => setManualRatePct(e.target.value)}
                 placeholder={termMeta.term_rate_pct.toFixed(2)}
-                className="w-20 px-2 py-1 rounded-lg glass-input text-slate-900 dark:text-white focus:outline-none"
+                className="w-24 sm:w-20 px-2.5 py-1.5 sm:py-1 rounded-lg glass-input text-base sm:text-[11px] text-slate-900 dark:text-white focus:outline-none"
               />
             </label>
           </div>
@@ -759,7 +770,7 @@ export function BankCompoundingChart({
       {/* ==================== TWO COMPARISON LINE CHARTS ==================== */}
       <div className="relative grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5">
         {/* CHART 1: Current Investment vs Growth in Selected Term */}
-        <div className="rounded-2xl p-4 bg-slate-50/75 dark:bg-[#090d16]/80 border border-cyan-200/70 dark:border-cyan-500/20 flex flex-col justify-between gap-3 min-w-0">
+        <div className="rounded-2xl p-3.5 sm:p-4 bg-slate-50/75 dark:bg-[#090d16]/80 border border-cyan-200/70 dark:border-cyan-500/20 flex flex-col justify-between gap-3 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
@@ -773,11 +784,11 @@ export function BankCompoundingChart({
               </p>
             </div>
 
-            <div className="flex items-center gap-0.5 bg-white dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg text-[10px] font-mono self-start shrink-0">
+            <div className="grid grid-cols-2 sm:inline-flex items-center gap-0.5 bg-white dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg text-[10px] font-mono w-full sm:w-auto shrink-0">
               <button
                 type="button"
                 onClick={() => { setTermChartSpan('term'); setHoveredC1(null); }}
-                className={`px-2 py-1 rounded-md transition-all whitespace-nowrap ${
+                className={`px-2 py-1.5 sm:py-1 rounded-md transition-all whitespace-nowrap text-center ${
                   termChartSpan === 'term'
                     ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold border border-cyan-500/25'
                     : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
@@ -788,7 +799,7 @@ export function BankCompoundingChart({
               <button
                 type="button"
                 onClick={() => { setTermChartSpan('90d'); setHoveredC1(null); }}
-                className={`px-2 py-1 rounded-md transition-all whitespace-nowrap ${
+                className={`px-2 py-1.5 sm:py-1 rounded-md transition-all whitespace-nowrap text-center ${
                   termChartSpan === '90d'
                     ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold border border-blue-500/25'
                     : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
@@ -799,21 +810,24 @@ export function BankCompoundingChart({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono text-slate-600 dark:text-zinc-400">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3.5 h-0 border-t-2 border-dashed border-slate-400 dark:border-zinc-500 inline-block" />
-              Current Investment ({formatCompactCurrency(c1Points[0]?.baseline || 0)})
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3.5 h-0 border-t-2 border-cyan-500 inline-block" />
-              Projected Growth
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-600 dark:text-zinc-400">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3.5 h-0 border-t-2 border-dashed border-slate-400 dark:border-zinc-500 inline-block" />
+                Current ({formatCompactCurrency(c1Points[0]?.baseline || 0)})
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3.5 h-0 border-t-2 border-cyan-500 inline-block" />
+                Projected Growth
+              </span>
+            </div>
+            <span className="sm:hidden text-slate-400 dark:text-zinc-500">Swipe ↔</span>
           </div>
 
-          <div className="w-full overflow-x-auto">
+          <div className="w-full overflow-x-auto pb-1">
             <svg
               viewBox={`0 0 ${svgW} ${svgH}`}
-              className="w-full min-w-[440px] h-auto select-none"
+              className="w-full min-w-[420px] sm:min-w-0 h-auto select-none"
               role="img"
               aria-label="Current investment versus growth in selected bank term line chart"
             >
@@ -945,7 +959,7 @@ export function BankCompoundingChart({
         </div>
 
         {/* CHART 2: Current Investment vs + Budgeted Saving Put Into Bank Next Week */}
-        <div className="rounded-2xl p-4 bg-slate-50/75 dark:bg-[#090d16]/80 border border-violet-200/70 dark:border-violet-500/20 flex flex-col justify-between gap-3 min-w-0">
+        <div className="rounded-2xl p-3.5 sm:p-4 bg-slate-50/75 dark:bg-[#090d16]/80 border border-violet-200/70 dark:border-violet-500/20 flex flex-col justify-between gap-3 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
@@ -967,11 +981,11 @@ export function BankCompoundingChart({
               </p>
             </div>
 
-            <div className="flex items-center gap-0.5 bg-white dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg text-[10px] font-mono self-start shrink-0">
+            <div className="grid grid-cols-2 sm:inline-flex items-center gap-0.5 bg-white dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg text-[10px] font-mono w-full sm:w-auto shrink-0">
               <button
                 type="button"
                 onClick={() => { setDepositMode('once'); setHoveredC2(null); }}
-                className={`px-2 py-1 rounded-md transition-all whitespace-nowrap ${
+                className={`px-2 py-1.5 sm:py-1 rounded-md transition-all whitespace-nowrap text-center ${
                   depositMode === 'once'
                     ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300 font-semibold border border-violet-500/25'
                     : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
@@ -982,7 +996,7 @@ export function BankCompoundingChart({
               <button
                 type="button"
                 onClick={() => { setDepositMode('recurring'); setHoveredC2(null); }}
-                className={`px-2 py-1 rounded-md transition-all whitespace-nowrap ${
+                className={`px-2 py-1.5 sm:py-1 rounded-md transition-all whitespace-nowrap text-center ${
                   depositMode === 'recurring'
                     ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-500/25'
                     : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
@@ -993,27 +1007,30 @@ export function BankCompoundingChart({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono text-slate-600 dark:text-zinc-400">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3.5 h-0 border-t-2 border-dashed border-cyan-500 inline-block" />
-              Current Investment Only
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3.5 h-0 border-t-2 border-violet-500 inline-block" />
-              + {formatCompactCurrency(budgetedSavingAmount)} {depositMode === 'once' ? 'Next Week' : '/ Week'}
-            </span>
-            {c2ShowCap && (
-              <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-                <span className="w-3 h-0 border-t-2 border-dotted border-amber-500 inline-block" />
-                Cap {formatCompactCurrency(bankCap)}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-600 dark:text-zinc-400">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3.5 h-0 border-t-2 border-dashed border-cyan-500 inline-block" />
+                Current Only
               </span>
-            )}
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3.5 h-0 border-t-2 border-violet-500 inline-block" />
+                + {formatCompactCurrency(budgetedSavingAmount)} {depositMode === 'once' ? 'Next Wk' : '/ Wk'}
+              </span>
+              {c2ShowCap && (
+                <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+                  <span className="w-3 h-0 border-t-2 border-dotted border-amber-500 inline-block" />
+                  Cap {formatCompactCurrency(bankCap)}
+                </span>
+              )}
+            </div>
+            <span className="sm:hidden text-slate-400 dark:text-zinc-500">Swipe ↔</span>
           </div>
 
-          <div className="w-full overflow-x-auto">
+          <div className="w-full overflow-x-auto pb-1">
             <svg
               viewBox={`0 0 ${svgW} ${svgH}`}
-              className="w-full min-w-[440px] h-auto select-none"
+              className="w-full min-w-[420px] sm:min-w-0 h-auto select-none"
               role="img"
               aria-label="Current investment versus budgeted saving deposited into bank next week line chart"
             >
@@ -1219,7 +1236,7 @@ export function BankCompoundingChart({
         <button
           type="button"
           onClick={() => setShowSchedule((prev) => !prev)}
-          className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-100/80 hover:bg-slate-200/70 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] border border-slate-200/80 dark:border-white/[0.07] text-xs font-mono text-slate-700 dark:text-zinc-200 transition-colors"
+          className="w-full flex items-center justify-between gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl bg-slate-100/80 hover:bg-slate-200/70 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] border border-slate-200/80 dark:border-white/[0.07] text-xs font-mono text-slate-700 dark:text-zinc-200 text-left transition-colors"
         >
           <span>
             Exact Rollover Schedule ({withSavingSim.rollover_schedule.length} cycles &bull;{' '}
@@ -1229,52 +1246,107 @@ export function BankCompoundingChart({
                 : `+${formatCompactCurrency(budgetedSavingAmount)}/wk`)
               : 'interest only'})
           </span>
-          {showSchedule ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          {showSchedule ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
         </button>
 
         {showSchedule && (
-          <div className="mt-2.5 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/60 dark:bg-[#090d16]/60 overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[660px]">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-white/[0.07] text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400 bg-slate-50/80 dark:bg-white/[0.02]">
-                  <th className="py-2.5 px-4">Cycle</th>
-                  <th className="py-2.5 px-3">Maturity</th>
-                  <th className="py-2.5 px-3 text-right">Opening Bank</th>
-                  <th className="py-2.5 px-3 text-right">Rate</th>
-                  <th className="py-2.5 px-3 text-right">Interest</th>
-                  <th className="py-2.5 px-3 text-right">Saved Added</th>
-                  <th className="py-2.5 px-4 text-right">Closing Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200/60 dark:divide-white/[0.05] text-xs font-mono tabular-nums">
-                {withSavingSim.rollover_schedule.map((row) => (
-                  <tr key={row.cycle} className={row.is_active_cycle ? 'bg-blue-50/50 dark:bg-blue-500/[0.06]' : ''}>
-                    <td className="py-2.5 px-4 text-slate-700 dark:text-zinc-300">
-                      #{row.cycle}
+          <>
+            {/* Mobile Cards View — Rollover Schedule */}
+            <div className="mt-2.5 space-y-2 md:hidden">
+              {withSavingSim.rollover_schedule.map((row) => (
+                <div
+                  key={row.cycle}
+                  className={`p-3.5 rounded-2xl border font-mono text-xs space-y-2 tabular-nums ${
+                    row.is_active_cycle
+                      ? 'bg-blue-50/70 dark:bg-blue-500/[0.08] border-blue-200 dark:border-blue-500/30'
+                      : 'bg-white/70 dark:bg-[#090d16]/75 border-slate-200/80 dark:border-white/[0.08]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-semibold text-slate-900 dark:text-white">Cycle #{row.cycle}</span>
                       {row.is_active_cycle && (
-                        <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-300">Active</span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-300">Active</span>
                       )}
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-600 dark:text-zinc-400">{row.date_label}</td>
-                    <td className="py-2.5 px-3 text-right text-slate-800 dark:text-zinc-200">{formatCurrency(row.opening_principal)}</td>
-                    <td className="py-2.5 px-3 text-right text-blue-600 dark:text-blue-400">+{row.rate_pct.toFixed(2)}%</td>
-                    <td className="py-2.5 px-3 text-right text-emerald-600 dark:text-emerald-400 font-semibold">+{formatCurrency(row.interest_earned)}</td>
-                    <td className="py-2.5 px-3 text-right text-violet-600 dark:text-violet-300">
-                      {row.contribution_added > 0 ? `+${formatCurrency(row.contribution_added)}` : '$0'}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-bold text-slate-900 dark:text-white">
-                      {formatCurrency(row.total_balance)}
-                      {row.overflow_cash > 0 && (
-                        <span className="block text-[9px] text-amber-600 dark:text-amber-400 font-normal">
-                          ({formatCompactCurrency(row.overflow_cash)} overflow)
-                        </span>
-                      )}
-                    </td>
+                    </div>
+                    <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                      Matures {row.date_label} &bull; <span className="text-blue-600 dark:text-blue-400">+{row.rate_pct.toFixed(2)}%</span>
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Opening Bank</span>
+                      <span className="text-slate-800 dark:text-zinc-200">{formatCurrency(row.opening_principal)}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-slate-400 dark:text-zinc-500 block">Closing Total</span>
+                      <span className="font-bold text-slate-900 dark:text-white">{formatCurrency(row.total_balance)}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.05] text-[10.5px]">
+                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                      Int: +{formatCurrency(row.interest_earned)}
+                    </span>
+                    <span className="text-violet-600 dark:text-violet-300">
+                      Saved: {row.contribution_added > 0 ? `+${formatCurrency(row.contribution_added)}` : '$0'}
+                    </span>
+                  </div>
+
+                  {row.overflow_cash > 0 && (
+                    <div className="text-[10px] text-amber-600 dark:text-amber-400">
+                      Overflow cash: {formatCurrency(row.overflow_cash)}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table — Rollover Schedule */}
+            <div className="hidden md:block mt-2.5 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/60 dark:bg-[#090d16]/60 overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[660px]">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-white/[0.07] text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400 bg-slate-50/80 dark:bg-white/[0.02]">
+                    <th className="py-2.5 px-4">Cycle</th>
+                    <th className="py-2.5 px-3">Maturity</th>
+                    <th className="py-2.5 px-3 text-right">Opening Bank</th>
+                    <th className="py-2.5 px-3 text-right">Rate</th>
+                    <th className="py-2.5 px-3 text-right">Interest</th>
+                    <th className="py-2.5 px-3 text-right">Saved Added</th>
+                    <th className="py-2.5 px-4 text-right">Closing Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-200/60 dark:divide-white/[0.05] text-xs font-mono tabular-nums">
+                  {withSavingSim.rollover_schedule.map((row) => (
+                    <tr key={row.cycle} className={row.is_active_cycle ? 'bg-blue-50/50 dark:bg-blue-500/[0.06]' : ''}>
+                      <td className="py-2.5 px-4 text-slate-700 dark:text-zinc-300">
+                        #{row.cycle}
+                        {row.is_active_cycle && (
+                          <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-300">Active</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3 text-slate-600 dark:text-zinc-400">{row.date_label}</td>
+                      <td className="py-2.5 px-3 text-right text-slate-800 dark:text-zinc-200">{formatCurrency(row.opening_principal)}</td>
+                      <td className="py-2.5 px-3 text-right text-blue-600 dark:text-blue-400">+{row.rate_pct.toFixed(2)}%</td>
+                      <td className="py-2.5 px-3 text-right text-emerald-600 dark:text-emerald-400 font-semibold">+{formatCurrency(row.interest_earned)}</td>
+                      <td className="py-2.5 px-3 text-right text-violet-600 dark:text-violet-300">
+                        {row.contribution_added > 0 ? `+${formatCurrency(row.contribution_added)}` : '$0'}
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-bold text-slate-900 dark:text-white">
+                        {formatCurrency(row.total_balance)}
+                        {row.overflow_cash > 0 && (
+                          <span className="block text-[9px] text-amber-600 dark:text-amber-400 font-normal">
+                            ({formatCompactCurrency(row.overflow_cash)} overflow)
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>
