@@ -1,10 +1,27 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { api } from '../lib/api';
+import { usePaginatedQuery } from '../lib/usePaginatedQuery';
+import { PaginationBar } from './PaginationBar';
 import { formatCurrency, formatCompactCurrency, formatTornTimestamp } from '../lib/utils';
 import { Gem, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 
-export function CaymanOffshoreCard({ data, fallbackBalance = 0 }) {
+const DEFAULT_CAYMAN_PARAMS = { page: 1, limit: 10 };
+
+export function CaymanOffshoreCard({ data: initialData, fallbackBalance = 0, lastSynced = null }) {
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
+  const queryParams = useMemo(() => ({ page, limit }), [page, limit]);
+  const { data, loading } = usePaginatedQuery({
+    initialData,
+    fetcher: api.getCayman,
+    params: queryParams,
+    defaultParams: DEFAULT_CAYMAN_PARAMS,
+    refreshKey: lastSynced,
+  });
+
   const summary = data?.summary || {
     current_balance: parseFloat(fallbackBalance) || 0,
     total_deposited: 0,
@@ -12,6 +29,7 @@ export function CaymanOffshoreCard({ data, fallbackBalance = 0 }) {
     net_cayman_flow: 0,
   };
   const transactions = data?.transactions || [];
+  const pagination = data?.pagination || { page: 1, limit, total: transactions.length, total_pages: 1 };
 
   return (
     <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden transition-all h-full flex flex-col justify-between border-cyan-200/80 dark:border-cyan-500/20">
@@ -49,13 +67,13 @@ export function CaymanOffshoreCard({ data, fallbackBalance = 0 }) {
       </div>
 
       {/* Transactions Feed */}
-      <div className="relative my-auto py-4 space-y-2.5 overflow-y-auto max-h-[225px] pr-1.5">
+      <div className={`relative my-auto py-4 space-y-2.5 overflow-y-auto max-h-[420px] pr-1.5 transition-opacity ${loading ? 'opacity-60' : ''}`}>
         {transactions.length === 0 ? (
           <p className="text-xs font-mono text-slate-400 dark:text-zinc-500 text-center py-6">
             No Cayman Offshore deposit or withdrawal logs recorded yet.
           </p>
         ) : (
-          transactions.slice(0, 10).map((tx) => {
+          transactions.map((tx) => {
             const isDeposit = tx.action_type === 'deposit';
             const { tct } = formatTornTimestamp(tx.timestamp);
 
@@ -102,6 +120,24 @@ export function CaymanOffshoreCard({ data, fallbackBalance = 0 }) {
             );
           })
         )}
+      </div>
+
+      {/* Pagination */}
+      <div className="relative mb-3">
+        <PaginationBar
+          compact
+          page={pagination.page}
+          limit={limit}
+          total={pagination.total}
+          totalPages={pagination.total_pages}
+          loading={loading}
+          itemLabel="logs"
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
       </div>
 
       {/* Summary Footer */}

@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { api } from '../lib/api';
+import { useDebouncedValue, usePaginatedQuery } from '../lib/usePaginatedQuery';
+import { PaginationBar } from './PaginationBar';
 import { formatCurrency, formatCompactCurrency, formatTornTimestamp } from '../lib/utils';
 import {
   Home,
@@ -47,38 +50,50 @@ function getEventBadge(eventType) {
   };
 }
 
-export function PropertiesTracker({ data, onSync, isSyncing }) {
+const DEFAULT_PROPERTIES_PARAMS = { page: 1, limit: 10, view: 'overview', filter: 'all', search: '' };
+
+export function PropertiesTracker({ data: initialData, onSync, isSyncing, lastSynced = null }) {
   const [viewMode, setViewMode] = useState('overview'); // 'overview' | 'logs'
   const [logFilter, setLogFilter] = useState('all'); // 'all' | 'upkeep' | 'other'
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 250);
+  const queryParams = useMemo(
+    () => ({
+      page,
+      limit,
+      view: viewMode,
+      filter: viewMode === 'logs' ? logFilter : 'all',
+      search: viewMode === 'logs' ? debouncedSearch : '',
+    }),
+    [page, limit, viewMode, logFilter, debouncedSearch]
+  );
+
+  const { data, loading } = usePaginatedQuery({
+    initialData,
+    fetcher: api.getProperties,
+    params: queryParams,
+    defaultParams: DEFAULT_PROPERTIES_PARAMS,
+    refreshKey: lastSynced,
+  });
 
   const summary = data?.summary || {};
   const activeProperty = data?.active_property || null;
   const liveProperties = data?.properties || [];
   const breakdown = data?.property_breakdown || [];
-  const logs = data?.logs || [];
-
-  const q = searchQuery.trim().toLowerCase();
-
-  const filteredLogs = useMemo(() => {
-    return logs.filter((entry) => {
-      if (logFilter === 'upkeep' && entry.event_type !== 'upkeep') return false;
-      if (logFilter === 'other' && entry.event_type === 'upkeep') return false;
-      if (!q) return true;
-      return (
-        (entry.property_name || '').toLowerCase().includes(q) ||
-        (entry.title || '').toLowerCase().includes(q) ||
-        (entry.ownership || '').toLowerCase().includes(q) ||
-        String(entry.property_id || '').includes(q) ||
-        String(entry.property_type || '').includes(q)
-      );
-    });
-  }, [logs, logFilter, q]);
-
-  const filteredLogTotalPaid = useMemo(
-    () => filteredLogs.reduce((sum, l) => sum + (l.upkeep_paid || 0), 0),
-    [filteredLogs]
-  );
+  const filteredLogs = data?.logs || [];
+  const counts = data?.counts || {};
+  const breakdownTotalCount = counts.breakdown ?? summary.properties_count ?? breakdown.length;
+  const logsTotalCount = counts.logs ?? summary.payment_count ?? filteredLogs.length;
+  const pagination = data?.pagination || {
+    page: 1,
+    limit,
+    total: viewMode === 'logs' ? filteredLogs.length : breakdown.length,
+    total_pages: 1,
+  };
+  const filteredLogTotalPaid = data?.filtered_total_paid ?? filteredLogs.reduce((sum, l) => sum + (l.upkeep_paid || 0), 0);
 
   if (!data) {
     return (
@@ -140,7 +155,7 @@ export function PropertiesTracker({ data, onSync, isSyncing }) {
           <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono">
             <button
               type="button"
-              onClick={() => setViewMode('overview')}
+              onClick={() => { setViewMode('overview'); setPage(1); }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
                 viewMode === 'overview'
                   ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold border border-amber-200 dark:border-amber-500/30 shadow-sm'
@@ -148,11 +163,11 @@ export function PropertiesTracker({ data, onSync, isSyncing }) {
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              By Property ({breakdown.length})
+              By Property ({breakdownTotalCount})
             </button>
             <button
               type="button"
-              onClick={() => setViewMode('logs')}
+              onClick={() => { setViewMode('logs'); setPage(1); }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
                 viewMode === 'logs'
                   ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold border border-amber-200 dark:border-amber-500/30 shadow-sm'
@@ -160,7 +175,7 @@ export function PropertiesTracker({ data, onSync, isSyncing }) {
               }`}
             >
               <ListOrdered className="w-3.5 h-3.5" />
-              All Logs ({logs.length})
+              All Logs ({logsTotalCount})
             </button>
           </div>
         </div>
@@ -377,9 +392,9 @@ export function PropertiesTracker({ data, onSync, isSyncing }) {
 
           <div>
             <h3 className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2.5">
-              Upkeep Spend by Property ({breakdown.length})
+              Upkeep Spend by Property ({breakdownTotalCount})
             </h3>
-            <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/70 dark:bg-[#090d16]/60">
+            <div className={`overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/70 dark:bg-[#090d16]/60 transition-opacity ${loading ? 'opacity-60' : ''}`}>
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-white/[0.07] text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400 bg-slate-50/80 dark:bg-white/[0.02]">
@@ -447,6 +462,21 @@ export function PropertiesTracker({ data, onSync, isSyncing }) {
                 </tbody>
               </table>
             </div>
+            <div className="mt-3">
+              <PaginationBar
+                page={pagination.page}
+                limit={limit}
+                total={pagination.total}
+                totalPages={pagination.total_pages}
+                loading={loading}
+                itemLabel="properties"
+                onPageChange={setPage}
+                onLimitChange={(nextLimit) => {
+                  setLimit(nextLimit);
+                  setPage(1);
+                }}
+              />
+            </div>
           </div>
         </div>
       )}
@@ -465,7 +495,7 @@ export function PropertiesTracker({ data, onSync, isSyncing }) {
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => setLogFilter(tab.key)}
+                  onClick={() => { setLogFilter(tab.key); setPage(1); }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-mono border transition-all ${
                     logFilter === tab.key
                       ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30 font-semibold'
@@ -483,9 +513,9 @@ export function PropertiesTracker({ data, onSync, isSyncing }) {
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
                   placeholder="Search property, ID, ownership..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl text-xs bg-white dark:bg-[#090d16]/80 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl text-base sm:text-xs bg-white dark:bg-[#090d16]/80 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
                 />
               </div>
               <div className="text-xs font-mono text-slate-500 dark:text-zinc-400 shrink-0">
@@ -494,7 +524,7 @@ export function PropertiesTracker({ data, onSync, isSyncing }) {
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/70 dark:bg-[#090d16]/60">
+          <div className={`overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/70 dark:bg-[#090d16]/60 transition-opacity ${loading ? 'opacity-60' : ''}`}>
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-white/[0.07] text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400 bg-slate-50/80 dark:bg-white/[0.02]">
@@ -569,6 +599,20 @@ export function PropertiesTracker({ data, onSync, isSyncing }) {
               </tbody>
             </table>
           </div>
+
+          <PaginationBar
+            page={pagination.page}
+            limit={limit}
+            total={pagination.total}
+            totalPages={pagination.total_pages}
+            loading={loading}
+            itemLabel="logs"
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+          />
         </div>
       )}
     </div>

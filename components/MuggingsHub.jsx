@@ -1,6 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { api } from '../lib/api';
+import { usePaginatedQuery } from '../lib/usePaginatedQuery';
+import { PaginationBar } from './PaginationBar';
 import { formatCurrency, formatTornTimestamp } from '../lib/utils';
 import {
   Skull,
@@ -15,8 +18,21 @@ import {
   User,
 } from 'lucide-react';
 
-export function MuggingsHub({ data }) {
+const DEFAULT_MUGGINGS_PARAMS = { page: 1, limit: 10, filter: 'all' };
+
+export function MuggingsHub({ data: initialData, lastSynced = null }) {
   const [filter, setFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
+  const queryParams = useMemo(() => ({ page, limit, filter }), [page, limit, filter]);
+  const { data, loading } = usePaginatedQuery({
+    initialData,
+    fetcher: api.getMuggings,
+    params: queryParams,
+    defaultParams: DEFAULT_MUGGINGS_PARAMS,
+    refreshKey: lastSynced,
+  });
 
   if (!data) {
     return (
@@ -28,13 +44,9 @@ export function MuggingsHub({ data }) {
   }
 
   const { summary, casualties = [] } = data;
+  const pagination = data.pagination || { page: 1, limit, total: casualties.length, total_pages: 1 };
   const netPositive = (summary.net_pl || 0) >= 0;
-
-  const filteredCasualties = casualties.filter(item => {
-    if (filter === 'incoming') return item.is_incoming;
-    if (filter === 'outgoing') return !item.is_incoming;
-    return true;
-  });
+  const filteredCasualties = casualties;
 
   return (
     <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden transition-all border-rose-200/80 dark:border-rose-500/20">
@@ -61,7 +73,7 @@ export function MuggingsHub({ data }) {
         {/* Filter Pills */}
         <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono overflow-x-auto no-scrollbar">
           <button
-            onClick={() => setFilter('all')}
+            onClick={() => { setFilter('all'); setPage(1); }}
             className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
               filter === 'all'
                 ? 'bg-white dark:bg-white/[0.09] text-slate-900 dark:text-white font-semibold border border-slate-200 dark:border-white/[0.12] shadow-sm'
@@ -71,7 +83,7 @@ export function MuggingsHub({ data }) {
             All ({summary.total_count})
           </button>
           <button
-            onClick={() => setFilter('incoming')}
+            onClick={() => { setFilter('incoming'); setPage(1); }}
             className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
               filter === 'incoming'
                 ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 font-semibold border border-rose-200 dark:border-rose-500/25'
@@ -81,7 +93,7 @@ export function MuggingsHub({ data }) {
             Defensive ({summary.count_incoming})
           </button>
           <button
-            onClick={() => setFilter('outgoing')}
+            onClick={() => { setFilter('outgoing'); setPage(1); }}
             className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
               filter === 'outgoing'
                 ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-200 dark:border-emerald-500/25'
@@ -172,7 +184,7 @@ export function MuggingsHub({ data }) {
       </div>
 
       {/* Casualty Feed - Mobile Cards */}
-      <div className="relative mt-5 space-y-2.5 md:hidden">
+      <div className={`relative mt-5 space-y-2.5 md:hidden transition-opacity ${loading ? 'opacity-60' : ''}`}>
         {filteredCasualties.length === 0 ? (
           <div className="text-center py-8 text-slate-400 dark:text-zinc-500 font-mono text-xs rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/60 dark:bg-[#0c101b]/70">
             No mugging incidents found in this filter.
@@ -259,7 +271,7 @@ export function MuggingsHub({ data }) {
       </div>
 
       {/* Casualty Feed Table (Desktop) */}
-      <div className="relative mt-6 hidden md:block">
+      <div className={`relative mt-6 hidden md:block transition-opacity ${loading ? 'opacity-60' : ''}`}>
         <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08]">
           <table className="w-full text-left font-mono text-xs">
             <thead className="bg-slate-100/90 dark:bg-[#090d16]/90 text-slate-600 dark:text-zinc-400 border-b border-slate-200 dark:border-white/[0.08]">
@@ -360,6 +372,22 @@ export function MuggingsHub({ data }) {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="relative mt-4">
+        <PaginationBar
+          page={pagination.page}
+          limit={limit}
+          total={pagination.total}
+          totalPages={pagination.total_pages}
+          loading={loading}
+          itemLabel="incidents"
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
       </div>
     </div>
   );

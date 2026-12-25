@@ -16,7 +16,7 @@ export default function SalesLedgerPage() {
     setLoading(true);
     setError(null);
 
-    api.getSalesLedger()
+    api.getSalesLedger({ playersPage: 1, playersLimit: 10, itemsPage: 1, itemsLimit: 10 })
       .then((res) => {
         if (active) setData(res);
       })
@@ -39,7 +39,7 @@ export default function SalesLedgerPage() {
           {error}
         </div>
       )}
-      <SalesLedger data={data} loading={loading} />
+      <SalesLedger data={data} loading={loading} lastSynced={lastSynced} />
     </div>
   );
 }

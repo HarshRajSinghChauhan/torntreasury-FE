@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { api } from '../lib/api';
+import { useDebouncedValue, usePaginatedQuery } from '../lib/usePaginatedQuery';
+import { PaginationBar } from './PaginationBar';
 import { formatTornTimestamp } from '../lib/utils';
 import {
   Swords,
@@ -55,49 +58,65 @@ const OUTCOME_STYLES = {
   },
 };
 
-export function WarHitsTracker({ data, selectedWarId, onSelectWar }) {
+const DEFAULT_WAR_PARAMS = {
+  warId: '',
+  page: 1,
+  limit: 10,
+  view: 'hits',
+  filter: 'all',
+  search: '',
+  warsPage: 1,
+  warsLimit: 10,
+};
+
+export function WarHitsTracker({ data: initialData, selectedWarId, onSelectWar, lastSynced = null }) {
   const [activeFilter, setActiveFilter] = useState('all');
   const [viewMode, setViewMode] = useState('hits'); // 'hits' | 'targets'
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [warsPage, setWarsPage] = useState(1);
+  const [warsLimit, setWarsLimit] = useState(10);
+
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 250);
+  const queryParams = useMemo(
+    () => ({
+      warId: selectedWarId || '',
+      page,
+      limit,
+      view: viewMode,
+      filter: activeFilter,
+      search: debouncedSearch,
+      warsPage,
+      warsLimit,
+    }),
+    [selectedWarId, page, limit, viewMode, activeFilter, debouncedSearch, warsPage, warsLimit]
+  );
+
+  const { data, loading } = usePaginatedQuery({
+    initialData,
+    fetcher: api.getWarOverview,
+    params: queryParams,
+    defaultParams: DEFAULT_WAR_PARAMS,
+    refreshKey: lastSynced,
+  });
 
   const summary = data?.summary || {};
   const wars = data?.wars || [];
+  const warsPagination = data?.wars_pagination || { page: 1, limit: warsLimit, total: wars.length, total_pages: 1 };
   const selectedWar = data?.selected_war || null;
   const activeWarId = selectedWar?.war_id || selectedWarId;
-  const hits = data?.hits || [];
-  const byTarget = data?.by_target || [];
-
-  const q = searchQuery.trim().toLowerCase();
-
-  const filteredHits = useMemo(() => {
-    return hits.filter((h) => {
-      if (activeFilter !== 'all' && h.category !== activeFilter) return false;
-      if (!q) return true;
-      return (
-        (h.defender_name || '').toLowerCase().includes(q) ||
-        (h.attacker_name || '').toLowerCase().includes(q) ||
-        (h.defender_faction_name || '').toLowerCase().includes(q) ||
-        (h.attacker_faction_name || '').toLowerCase().includes(q) ||
-        (h.result || '').toLowerCase().includes(q) ||
-        String(h.defender_id || '').includes(q)
-      );
-    });
-  }, [hits, activeFilter, q]);
-
-  const filteredTargets = useMemo(() => {
-    return byTarget.filter((t) => {
-      if (activeFilter === 'inside' && t.scope !== 'inside') return false;
-      if (activeFilter === 'outside' && t.scope !== 'outside') return false;
-      if (activeFilter === 'war_attempt' && (t.scope !== 'inside' || t.attempts === 0)) return false;
-      if (activeFilter === 'incoming') return false;
-      if (!q) return true;
-      return (
-        (t.defender_name || '').toLowerCase().includes(q) ||
-        (t.defender_faction_name || '').toLowerCase().includes(q) ||
-        String(t.defender_id || '').includes(q)
-      );
-    });
-  }, [byTarget, activeFilter, q]);
+  const counts = data?.counts || {};
+  const filteredHits = viewMode === 'hits' ? (data?.hits || data?.items || []) : [];
+  const filteredTargets = viewMode === 'targets' ? (data?.by_target || data?.items || []) : [];
+  const pagination = data?.pagination || {
+    page: 1,
+    limit,
+    total: viewMode === 'targets' ? filteredTargets.length : filteredHits.length,
+    total_pages: 1,
+  };
+  const totalHitsCount = counts.hits ?? ((summary.inside_hits || 0) + (summary.outside_hits || 0) + (summary.war_attempts || 0) + (summary.incoming_hits || 0));
+  const totalWarsCount = counts.wars ?? warsPagination.total ?? wars.length;
 
   if (!data) {
     return (
@@ -121,7 +140,8 @@ export function WarHitsTracker({ data, selectedWarId, onSelectWar }) {
 
   const handleWarClick = (warId) => {
     setActiveFilter('all');
-    if (onSelectWar) onSelectWar(warId);
+    setPage(1);
+    if (onSelectWar) onSelectWar(warId, { syncOnly: true });
   };
 
   return (
@@ -155,7 +175,7 @@ export function WarHitsTracker({ data, selectedWarId, onSelectWar }) {
         <div className="flex items-center gap-1 self-start lg:self-auto bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono">
           <button
             type="button"
-            onClick={() => setViewMode('hits')}
+            onClick={() => { setViewMode('hits'); setPage(1); }}
             className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
               viewMode === 'hits'
                 ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 font-semibold border border-sky-200 dark:border-sky-500/30 shadow-sm'
@@ -167,7 +187,7 @@ export function WarHitsTracker({ data, selectedWarId, onSelectWar }) {
           </button>
           <button
             type="button"
-            onClick={() => setViewMode('targets')}
+            onClick={() => { setViewMode('targets'); setPage(1); }}
             className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
               viewMode === 'targets'
                 ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 font-semibold border border-sky-200 dark:border-sky-500/30 shadow-sm'
@@ -181,15 +201,15 @@ export function WarHitsTracker({ data, selectedWarId, onSelectWar }) {
       </div>
 
       {/* Ranked Wars Selector Rows (Current + Archived Wars) */}
-      {wars.length > 0 && (
+      {(wars.length > 0 || totalWarsCount > 0) && (
         <div className="relative mt-4">
           <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-2">
             <span className="flex items-center gap-1.5">
               <CalendarClock className="w-3.5 h-3.5" />
-              Ranked Wars ({wars.length}) — Click a war to inspect its hits
+              Ranked Wars ({totalWarsCount}) — Click a war to inspect its hits
             </span>
           </div>
-          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+          <div className={`space-y-2 transition-opacity ${loading ? 'opacity-60' : ''}`}>
             {wars.map((w) => {
               const isSelected = w.war_id === activeWarId;
               const outcomeStyle = OUTCOME_STYLES[w.outcome] || OUTCOME_STYLES.ended;
@@ -245,6 +265,24 @@ export function WarHitsTracker({ data, selectedWarId, onSelectWar }) {
               );
             })}
           </div>
+          {totalWarsCount > 10 && (
+            <div className="mt-2.5">
+              <PaginationBar
+                compact
+                page={warsPagination.page}
+                limit={warsLimit}
+                total={warsPagination.total}
+                totalPages={warsPagination.total_pages}
+                loading={loading}
+                itemLabel="wars"
+                onPageChange={setWarsPage}
+                onLimitChange={(nextLimit) => {
+                  setWarsLimit(nextLimit);
+                  setWarsPage(1);
+                }}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -393,7 +431,7 @@ export function WarHitsTracker({ data, selectedWarId, onSelectWar }) {
       <div className="relative mt-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono overflow-x-auto no-scrollbar">
           {[
-            { key: 'all', label: `All (${hits.length})` },
+            { key: 'all', label: `All (${totalHitsCount})` },
             { key: 'inside', label: `Inside War (${summary.inside_hits || 0})` },
             { key: 'outside', label: `Outside (${summary.outside_hits || 0})` },
             { key: 'war_attempt', label: `Lost / Assist (${summary.war_attempts || 0})` },
@@ -402,7 +440,7 @@ export function WarHitsTracker({ data, selectedWarId, onSelectWar }) {
             <button
               key={f.key}
               type="button"
-              onClick={() => setActiveFilter(f.key)}
+              onClick={() => { setActiveFilter(f.key); setPage(1); }}
               className={`px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
                 activeFilter === f.key
                   ? (f.key === 'all'
@@ -421,7 +459,7 @@ export function WarHitsTracker({ data, selectedWarId, onSelectWar }) {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             placeholder="Search player, faction, result..."
             className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] text-base sm:text-xs font-mono text-slate-800 dark:text-zinc-200 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-emerald-400 dark:focus:border-emerald-500/40"
           />
@@ -429,7 +467,7 @@ export function WarHitsTracker({ data, selectedWarId, onSelectWar }) {
       </div>
 
       {/* Mobile Cards List */}
-      <div className="relative mt-4 space-y-2.5 md:hidden">
+      <div className={`relative mt-4 space-y-2.5 md:hidden transition-opacity ${loading ? 'opacity-60' : ''}`}>
         {viewMode === 'hits' ? (
           filteredHits.length === 0 ? (
             <div className="py-10 text-center font-mono text-xs text-slate-400 dark:text-zinc-500 rounded-2xl border border-slate-200 dark:border-white/[0.06] bg-white/60 dark:bg-[#090d16]/60">
@@ -559,7 +597,7 @@ export function WarHitsTracker({ data, selectedWarId, onSelectWar }) {
       </div>
 
       {/* Desktop Data Table */}
-      <div className="relative mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.06] bg-white/60 dark:bg-[#090d16]/60">
+      <div className={`relative mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.06] bg-white/60 dark:bg-[#090d16]/60 transition-opacity ${loading ? 'opacity-60' : ''}`}>
         {viewMode === 'hits' ? (
           <table className="w-full text-left border-collapse">
             <thead>
@@ -722,6 +760,23 @@ export function WarHitsTracker({ data, selectedWarId, onSelectWar }) {
             </tbody>
           </table>
         )}
+      </div>
+
+      {/* Pagination */}
+      <div className="relative mt-4">
+        <PaginationBar
+          page={pagination.page}
+          limit={limit}
+          total={pagination.total}
+          totalPages={pagination.total_pages}
+          loading={loading}
+          itemLabel={viewMode === 'targets' ? 'targets' : 'hits'}
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
       </div>
     </div>
   );

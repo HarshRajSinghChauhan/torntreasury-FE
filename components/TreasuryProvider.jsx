@@ -25,7 +25,7 @@ export function TreasuryProvider({ children }) {
   const [addiction, setAddiction] = useState(null);
   const [selectedWarId, setSelectedWarId] = useState(null);
   const selectedWarIdRef = useRef(null);
-  const [logs, setLogs] = useState([]);
+  const [logs, setLogs] = useState(null);
   const [keyStatus, setKeyStatus] = useState(null);
   const [rateLimit, setRateLimit] = useState(null);
 
@@ -52,7 +52,7 @@ export function TreasuryProvider({ children }) {
     setAddiction(null);
     setSelectedWarId(null);
     selectedWarIdRef.current = null;
-    setLogs([]);
+    setLogs(null);
     setKeyStatus(null);
     setRateLimit(null);
     setLastSynced(null);
@@ -124,18 +124,18 @@ export function TreasuryProvider({ children }) {
         api.getWealthOverview().catch(e => { console.error('Wealth err:', e); return null; }),
         api.getWealthHistory(15).catch(() => []),
         api.getActiveBank().catch(e => { console.error('Bank err:', e); return null; }),
-        api.getMuggings().catch(e => { console.error('Muggings err:', e); return null; }),
-        api.getLedger().catch(e => { console.error('Ledger err:', e); return null; }),
-        api.getVault().catch(e => { console.error('Vault err:', e); return null; }),
-        api.getCayman().catch(() => null),
+        api.getMuggings({ page: 1, limit: 10 }).catch(e => { console.error('Muggings err:', e); return null; }),
+        api.getLedger({ page: 1, limit: 10 }).catch(e => { console.error('Ledger err:', e); return null; }),
+        api.getVault({ page: 1, limit: 10 }).catch(e => { console.error('Vault err:', e); return null; }),
+        api.getCayman({ page: 1, limit: 10 }).catch(() => null),
         api.getDashboardAnalytics().catch(() => null),
-        api.getExpenses().catch(e => { console.error('Expenses err:', e); return null; }),
+        api.getExpenses({ page: 1, limit: 10, view: 'grouped', channel: 'all' }).catch(e => { console.error('Expenses err:', e); return null; }),
         api.getBudget().catch(e => { console.error('Budget err:', e); return null; }),
-        api.getProperties().catch(e => { console.error('Properties err:', e); return null; }),
-        api.getTransfers().catch(e => { console.error('Transfers err:', e); return null; }),
-        api.getWarOverview(selectedWarIdRef.current).catch(e => { console.error('War err:', e); return null; }),
-        api.getAddiction().catch(() => null),
-        api.getLogs().catch(e => { console.error('Logs err:', e); return []; }),
+        api.getProperties({ page: 1, limit: 10, view: 'overview', filter: 'all' }).catch(e => { console.error('Properties err:', e); return null; }),
+        api.getTransfers({ page: 1, limit: 10, view: 'transfers', filter: 'all' }).catch(e => { console.error('Transfers err:', e); return null; }),
+        api.getWarOverview({ warId: selectedWarIdRef.current, page: 1, limit: 10, view: 'hits', filter: 'all', warsPage: 1, warsLimit: 10 }).catch(e => { console.error('War err:', e); return null; }),
+        api.getAddiction({ page: 1, limit: 10, filter: 'all' }).catch(() => null),
+        api.getLogs({ page: 1, limit: 10 }).catch(e => { console.error('Logs err:', e); return null; }),
         api.getKeyStatus().catch(() => null)
       ]);
 
@@ -215,12 +215,12 @@ export function TreasuryProvider({ children }) {
     }
   }, [user, loadAllData]);
 
-  const selectWar = useCallback(async (warId) => {
+  const selectWar = useCallback(async (warId, { syncOnly = false } = {}) => {
     selectedWarIdRef.current = warId;
     setSelectedWarId(warId);
-    if (!getAuthToken()) return;
+    if (syncOnly || !getAuthToken()) return;
     try {
-      const res = await api.getWarOverview(warId);
+      const res = await api.getWarOverview({ warId, page: 1, limit: 10, view: 'hits', filter: 'all', warsPage: 1, warsLimit: 10 });
       if (res) setWar(res);
     } catch (err) {
       console.error('War selection err:', err);
@@ -279,19 +279,25 @@ export function TreasuryProvider({ children }) {
     if (saved) {
       setTransfers((prev) => {
         if (!prev) return prev;
-        const updatedList = (prev.transfers || []).map((t) =>
+        const patchRow = (t) =>
           t.log_id === logId
             ? { ...t, comment: saved.comment || '', comment_updated_at: saved.updated_at || null }
-            : t
-        );
-        const commentedCount = updatedList.filter((t) => Boolean(t.comment)).length;
+            : t;
+
+        const existingItems = prev.items || prev.transfers || [];
+        const previousRow = existingItems.find((t) => t.log_id === logId);
+        const hadComment = Boolean(previousRow?.comment);
+        const hasCommentNow = Boolean(saved.comment);
+        const delta = (hasCommentNow ? 1 : 0) - (hadComment ? 1 : 0);
+
         return {
           ...prev,
           summary: {
             ...(prev.summary || {}),
-            commented_count: commentedCount
+            commented_count: Math.max(0, (prev.summary?.commented_count || 0) + delta)
           },
-          transfers: updatedList
+          ...(prev.items ? { items: prev.items.map(patchRow) } : {}),
+          ...(prev.transfers ? { transfers: prev.transfers.map(patchRow) } : {})
         };
       });
     }

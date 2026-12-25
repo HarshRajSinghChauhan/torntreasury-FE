@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { api } from '../lib/api';
+import { useDebouncedValue, usePaginatedQuery } from '../lib/usePaginatedQuery';
+import { PaginationBar } from './PaginationBar';
 import { formatCurrency, formatCompactCurrency, formatTornTimestamp } from '../lib/utils';
 import {
   Receipt,
@@ -54,48 +57,39 @@ const CHANNEL_STYLES = {
   },
 };
 
-export function ExpensesTracker({ data }) {
+const DEFAULT_EXPENSES_PARAMS = { page: 1, limit: 10, view: 'grouped', channel: 'all', search: '' };
+
+export function ExpensesTracker({ data: initialData, lastSynced = null }) {
   const [activeChannel, setActiveChannel] = useState('all');
   const [viewMode, setViewMode] = useState('grouped'); // 'grouped' | 'transactions'
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 250);
+  const queryParams = useMemo(
+    () => ({ page, limit, view: viewMode, channel: activeChannel, search: debouncedSearch }),
+    [page, limit, viewMode, activeChannel, debouncedSearch]
+  );
+
+  const { data, loading } = usePaginatedQuery({
+    initialData,
+    fetcher: api.getExpenses,
+    params: queryParams,
+    defaultParams: DEFAULT_EXPENSES_PARAMS,
+    refreshKey: lastSynced,
+  });
 
   const summary = data?.summary || {};
   const byChannel = data?.by_channel || [];
-  const itemBreakdown = data?.item_breakdown || [];
-  const transactions = data?.transactions || [];
-
-  const q = searchQuery.trim().toLowerCase();
-
-  const filteredGrouped = useMemo(() => {
-    return itemBreakdown.filter((item) => {
-      if (activeChannel !== 'all' && item.channel !== activeChannel) return false;
-      if (!q) return true;
-      return (
-        (item.item_name || '').toLowerCase().includes(q) ||
-        (item.source || '').toLowerCase().includes(q) ||
-        (item.country || '').toLowerCase().includes(q) ||
-        (item.channel_label || '').toLowerCase().includes(q)
-      );
-    });
-  }, [itemBreakdown, activeChannel, q]);
-
-  const filteredTransactions = useMemo(() => {
-    return transactions.filter((tx) => {
-      if (activeChannel !== 'all' && tx.channel !== activeChannel) return false;
-      if (!q) return true;
-      return (
-        (tx.item_name || '').toLowerCase().includes(q) ||
-        (tx.source || '').toLowerCase().includes(q) ||
-        (tx.country || '').toLowerCase().includes(q) ||
-        (tx.channel_label || '').toLowerCase().includes(q)
-      );
-    });
-  }, [transactions, activeChannel, q]);
-
-  const filteredTotal = useMemo(() => {
-    const list = viewMode === 'grouped' ? filteredGrouped : filteredTransactions;
-    return list.reduce((sum, row) => sum + (row.total_spent ?? row.cost_total ?? 0), 0);
-  }, [viewMode, filteredGrouped, filteredTransactions]);
+  const counts = data?.counts || {};
+  const activeItems = data?.items || (viewMode === 'grouped' ? data?.item_breakdown : data?.transactions) || [];
+  const filteredGrouped = viewMode === 'grouped' ? activeItems : [];
+  const filteredTransactions = viewMode === 'transactions' ? activeItems : [];
+  const pagination = data?.pagination || { page: 1, limit, total: activeItems.length, total_pages: 1 };
+  const filteredTotal = data?.filtered_total ?? activeItems.reduce((sum, row) => sum + (row.total_spent ?? row.cost_total ?? 0), 0);
+  const groupedTotalCount = counts.grouped ?? data?.item_breakdown?.length ?? 0;
+  const transactionsTotalCount = counts.transactions ?? summary.transaction_count ?? data?.transactions?.length ?? 0;
 
   if (!data) {
     return (
@@ -132,7 +126,7 @@ export function ExpensesTracker({ data }) {
         <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono self-start sm:self-auto">
           <button
             type="button"
-            onClick={() => setViewMode('grouped')}
+            onClick={() => { setViewMode('grouped'); setPage(1); }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
               viewMode === 'grouped'
                 ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold border border-amber-200 dark:border-amber-500/30 shadow-sm'
@@ -140,11 +134,11 @@ export function ExpensesTracker({ data }) {
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            By Item ({itemBreakdown.length})
+            By Item ({groupedTotalCount})
           </button>
           <button
             type="button"
-            onClick={() => setViewMode('transactions')}
+            onClick={() => { setViewMode('transactions'); setPage(1); }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
               viewMode === 'transactions'
                 ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold border border-amber-200 dark:border-amber-500/30 shadow-sm'
@@ -152,7 +146,7 @@ export function ExpensesTracker({ data }) {
             }`}
           >
             <ListOrdered className="w-3.5 h-3.5" />
-            All Logs ({transactions.length})
+            All Logs ({transactionsTotalCount})
           </button>
         </div>
       </div>
@@ -278,20 +272,20 @@ export function ExpensesTracker({ data }) {
         <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono overflow-x-auto no-scrollbar">
           <button
             type="button"
-            onClick={() => setActiveChannel('all')}
+            onClick={() => { setActiveChannel('all'); setPage(1); }}
             className={`px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
               activeChannel === 'all'
                 ? 'bg-white dark:bg-white/[0.09] text-slate-900 dark:text-white font-semibold border border-slate-200 dark:border-white/[0.12] shadow-sm'
                 : 'text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
             }`}
           >
-            All ({transactions.length})
+            All ({transactionsTotalCount})
           </button>
           {byChannel.map((ch) => (
             <button
               key={ch.key}
               type="button"
-              onClick={() => setActiveChannel(ch.key)}
+              onClick={() => { setActiveChannel(ch.key); setPage(1); }}
               className={`px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
                 activeChannel === ch.key
                   ? `${CHANNEL_STYLES[ch.key]?.badge} font-semibold border shadow-sm`
@@ -309,7 +303,10 @@ export function ExpensesTracker({ data }) {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
             placeholder="Filter item, shop, country..."
             className="w-full pl-8 pr-3 py-2 sm:py-1.5 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] text-base sm:text-xs font-mono text-slate-800 dark:text-zinc-200 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-amber-400 dark:focus:border-amber-500/40"
           />
@@ -317,7 +314,7 @@ export function ExpensesTracker({ data }) {
       </div>
 
       {/* Mobile Cards View */}
-      <div className="relative mt-4 space-y-2.5 md:hidden">
+      <div className={`relative mt-4 space-y-2.5 md:hidden transition-opacity ${loading ? 'opacity-60' : ''}`}>
         {viewMode === 'grouped' ? (
           filteredGrouped.length === 0 ? (
             <div className="text-center py-8 text-slate-400 dark:text-zinc-500 font-mono text-xs rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/60 dark:bg-[#0d121f]/60">
@@ -401,7 +398,7 @@ export function ExpensesTracker({ data }) {
       </div>
 
       {/* Desktop Table View */}
-      <div className="relative mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08]">
+      <div className={`relative mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08] transition-opacity ${loading ? 'opacity-60' : ''}`}>
         {viewMode === 'grouped' ? (
           <table className="w-full text-left font-mono text-xs">
             <thead className="bg-slate-100/90 dark:bg-[#090d16]/95 text-slate-600 dark:text-zinc-400 border-b border-slate-200 dark:border-white/[0.07]">
@@ -528,18 +525,34 @@ export function ExpensesTracker({ data }) {
         )}
       </div>
 
-      {/* Filtered Total Footer */}
-      <div className="relative mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-2 text-xs font-mono text-slate-500 dark:text-zinc-400">
-        <span>
-          Showing {viewMode === 'grouped' ? `${filteredGrouped.length} distinct items` : `${filteredTransactions.length} transactions`}
-          {activeChannel !== 'all' ? ` in ${CHANNEL_STYLES[activeChannel]?.label}` : ''}
-        </span>
-        <div className="flex items-center gap-2">
-          <span>Filtered Total:</span>
-          <span className="font-bold text-amber-600 dark:text-amber-400 tabular-nums">
-            {formatCurrency(filteredTotal)}
+      {/* Filtered Total Footer & Pagination */}
+      <div className="relative mt-3 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-2 text-xs font-mono text-slate-500 dark:text-zinc-400">
+          <span>
+            {pagination.total} {viewMode === 'grouped' ? 'distinct items' : 'transactions'}
+            {activeChannel !== 'all' ? ` in ${CHANNEL_STYLES[activeChannel]?.label}` : ''}
           </span>
+          <div className="flex items-center gap-2">
+            <span>Filtered Total:</span>
+            <span className="font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+              {formatCurrency(filteredTotal)}
+            </span>
+          </div>
         </div>
+
+        <PaginationBar
+          page={pagination.page}
+          limit={limit}
+          total={pagination.total}
+          totalPages={pagination.total_pages}
+          loading={loading}
+          itemLabel={viewMode === 'grouped' ? 'items' : 'logs'}
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
       </div>
     </div>
   );

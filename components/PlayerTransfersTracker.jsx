@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { api } from '../lib/api';
+import { useDebouncedValue, usePaginatedQuery } from '../lib/usePaginatedQuery';
+import { PaginationBar } from './PaginationBar';
 import { formatCurrency, formatTornTimestamp } from '../lib/utils';
 import {
   ArrowLeftRight,
@@ -130,70 +133,81 @@ function CommentEditor({ logId, initialComment, onSave }) {
   );
 }
 
-export function PlayerTransfersTracker({ data, onUpdateComment }) {
+const DEFAULT_TRANSFERS_PARAMS = {
+  page: 1,
+  limit: 10,
+  view: 'transfers',
+  filter: 'all',
+  playerKey: '',
+  search: '',
+};
+
+export function PlayerTransfersTracker({ data: initialData, onUpdateComment, lastSynced = null }) {
   const [viewMode, setViewMode] = useState('transfers'); // 'transfers' | 'players'
   const [directionFilter, setDirectionFilter] = useState('all'); // 'all' | 'sent' | 'received' | 'anonymous' | 'commented'
   const [selectedPlayerKey, setSelectedPlayerKey] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 250);
+  const queryParams = useMemo(
+    () => ({
+      page,
+      limit,
+      view: viewMode,
+      filter: directionFilter,
+      playerKey: selectedPlayerKey || '',
+      search: debouncedSearch,
+    }),
+    [page, limit, viewMode, directionFilter, selectedPlayerKey, debouncedSearch]
+  );
+
+  const { data, setData, loading } = usePaginatedQuery({
+    initialData,
+    fetcher: api.getTransfers,
+    params: queryParams,
+    defaultParams: DEFAULT_TRANSFERS_PARAMS,
+    refreshKey: lastSynced,
+  });
 
   const summary = data?.summary || {};
-  const byPlayer = data?.by_player || [];
-  const transfers = data?.transfers || [];
+  const counts = data?.counts || {};
+  const activeItems = data?.items || (viewMode === 'players' ? data?.by_player : data?.transfers) || [];
+  const filteredTransfers = viewMode === 'transfers' ? activeItems : [];
+  const filteredPlayers = viewMode === 'players' ? activeItems : [];
+  const pagination = data?.pagination || { page: 1, limit, total: activeItems.length, total_pages: 1 };
+  const selectedPlayerObj = data?.selected_player || null;
+  const filteredTotals = data?.filtered_totals || { sent: 0, received: 0 };
+  const q = debouncedSearch;
+  const totalTransfersCount = counts.transfers ?? summary.total_count ?? 0;
+  const totalPlayersCount = counts.players ?? summary.unique_players ?? 0;
 
-  const q = searchQuery.trim().toLowerCase();
-
-  const selectedPlayerObj = useMemo(() => {
-    if (!selectedPlayerKey) return null;
-    return byPlayer.find((p) => p.player_key === selectedPlayerKey) || null;
-  }, [byPlayer, selectedPlayerKey]);
-
-  const filteredTransfers = useMemo(() => {
-    return transfers.filter((tx) => {
-      if (selectedPlayerKey) {
-        const key = tx.player_id ? String(tx.player_id) : 'anonymous';
-        if (key !== selectedPlayerKey) return false;
-      }
-      if (directionFilter === 'sent' && tx.direction !== 'sent') return false;
-      if (directionFilter === 'received' && tx.direction !== 'received') return false;
-      if (directionFilter === 'anonymous' && !tx.is_anonymous) return false;
-      if (directionFilter === 'commented' && !tx.comment) return false;
-
-      if (!q) return true;
-      return (
-        (tx.player_name || '').toLowerCase().includes(q) ||
-        String(tx.player_id || '').includes(q) ||
-        (tx.torn_message || '').toLowerCase().includes(q) ||
-        (tx.comment || '').toLowerCase().includes(q) ||
-        (tx.send_method_label || '').toLowerCase().includes(q)
-      );
-    });
-  }, [transfers, selectedPlayerKey, directionFilter, q]);
-
-  const filteredPlayers = useMemo(() => {
-    return byPlayer.filter((p) => {
-      if (directionFilter === 'sent' && p.sent_count === 0) return false;
-      if (directionFilter === 'received' && p.received_count === 0) return false;
-      if (directionFilter === 'anonymous' && !(p.methods_used || []).includes('anonymous')) return false;
-      if (directionFilter === 'commented' && (p.commented_count || 0) === 0) return false;
-
-      if (!q) return true;
-      return (
-        (p.player_name || '').toLowerCase().includes(q) ||
-        String(p.player_id || '').includes(q)
-      );
-    });
-  }, [byPlayer, directionFilter, q]);
-
-  const filteredTotals = useMemo(() => {
-    return filteredTransfers.reduce(
-      (acc, tx) => {
-        if (tx.direction === 'sent') acc.sent += tx.amount;
-        else acc.received += tx.amount;
-        return acc;
-      },
-      { sent: 0, received: 0 }
-    );
-  }, [filteredTransfers]);
+  const handleSaveComment = async (logId, comment) => {
+    const saved = await onUpdateComment(logId, comment);
+    if (saved) {
+      setData((prev) => {
+        if (!prev) return prev;
+        const patchRow = (t) =>
+          t.log_id === logId
+            ? { ...t, comment: saved.comment || '', comment_updated_at: saved.updated_at || null }
+            : t;
+        const list = prev.items || prev.transfers || [];
+        const prevRow = list.find((t) => t.log_id === logId);
+        const delta = (saved.comment ? 1 : 0) - (prevRow?.comment ? 1 : 0);
+        return {
+          ...prev,
+          summary: {
+            ...(prev.summary || {}),
+            commented_count: Math.max(0, (prev.summary?.commented_count || 0) + delta),
+          },
+          ...(prev.items ? { items: prev.items.map(patchRow) } : {}),
+          ...(prev.transfers ? { transfers: prev.transfers.map(patchRow) } : {}),
+        };
+      });
+    }
+    return saved;
+  };
 
   if (!data) {
     return (
@@ -214,6 +228,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
   const inspectPlayer = (playerKey) => {
     setSelectedPlayerKey(playerKey);
     setViewMode('transfers');
+    setPage(1);
   };
 
   return (
@@ -242,7 +257,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
         <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono self-start sm:self-auto">
           <button
             type="button"
-            onClick={() => setViewMode('transfers')}
+            onClick={() => { setViewMode('transfers'); setPage(1); }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
               viewMode === 'transfers'
                 ? 'bg-cyan-50 dark:bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold border border-cyan-200 dark:border-cyan-500/30 shadow-sm'
@@ -250,11 +265,11 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
             }`}
           >
             <ListOrdered className="w-3.5 h-3.5" />
-            All Transfers ({transfers.length})
+            All Transfers ({totalTransfersCount})
           </button>
           <button
             type="button"
-            onClick={() => setViewMode('players')}
+            onClick={() => { setViewMode('players'); setPage(1); }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
               viewMode === 'players'
                 ? 'bg-cyan-50 dark:bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold border border-cyan-200 dark:border-cyan-500/30 shadow-sm'
@@ -262,7 +277,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            By Player ({byPlayer.length})
+            By Player ({totalPlayersCount})
           </button>
         </div>
       </div>
@@ -347,7 +362,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
             <button
               key={pill.id}
               type="button"
-              onClick={() => setDirectionFilter(pill.id)}
+              onClick={() => { setDirectionFilter(pill.id); setPage(1); }}
               className={`px-3 py-1.5 rounded-xl text-xs font-mono transition-all whitespace-nowrap border ${
                 directionFilter === pill.id
                   ? 'bg-slate-900 text-white dark:bg-white/[0.12] dark:text-white border-slate-900 dark:border-white/[0.15] font-semibold shadow-sm'
@@ -364,7 +379,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
               <span>{selectedPlayerObj?.player_name || `Player [${selectedPlayerKey}]`}</span>
               <button
                 type="button"
-                onClick={() => setSelectedPlayerKey(null)}
+                onClick={() => { setSelectedPlayerKey(null); setPage(1); }}
                 className="ml-0.5 hover:text-slate-900 dark:hover:text-white"
                 title="Clear player filter"
               >
@@ -380,7 +395,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
             type="text"
             placeholder="Search player, ID, Torn note, comment..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             className="pl-8 pr-3 py-2 sm:py-1.5 bg-slate-50 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] rounded-xl text-base sm:text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:border-cyan-500/50 w-full"
           />
         </div>
@@ -390,7 +405,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
       {viewMode === 'transfers' && (selectedPlayerKey || directionFilter !== 'all' || q) && (
         <div className="relative mt-3 px-3.5 py-2 rounded-xl bg-slate-100/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
           <span className="text-slate-600 dark:text-zinc-400">
-            Showing <strong className="text-slate-900 dark:text-white">{filteredTransfers.length}</strong> transfer{filteredTransfers.length === 1 ? '' : 's'}
+            Matching <strong className="text-slate-900 dark:text-white">{pagination.total}</strong> transfer{pagination.total === 1 ? '' : 's'}
           </span>
           <div className="flex items-center gap-3">
             <span className="text-amber-700 dark:text-amber-400">Sent: -{formatCurrency(filteredTotals.sent)}</span>
@@ -403,7 +418,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
       {viewMode === 'transfers' && (
         <>
           {/* Mobile Cards */}
-          <div className="relative mt-4 space-y-2.5 md:hidden">
+          <div className={`relative mt-4 space-y-2.5 md:hidden transition-opacity ${loading ? 'opacity-60' : ''}`}>
             {filteredTransfers.length === 0 ? (
               <div className="text-center py-8 text-slate-400 dark:text-zinc-500 font-mono text-xs rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/60 dark:bg-[#0c101b]/70">
                 No direct player-to-player transfers found matching your filters.
@@ -450,7 +465,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
                           <User className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400 shrink-0" />
                           <button
                             type="button"
-                            onClick={() => setSelectedPlayerKey(pKey)}
+                            onClick={() => { setSelectedPlayerKey(pKey); setPage(1); }}
                             className="truncate hover:text-cyan-600 dark:hover:text-cyan-400 text-left"
                           >
                             {tx.player_name}
@@ -482,7 +497,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
                       <CommentEditor
                         logId={tx.log_id}
                         initialComment={tx.comment}
-                        onSave={onUpdateComment}
+                        onSave={handleSaveComment}
                       />
                     </div>
 
@@ -510,7 +525,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
           </div>
 
           {/* Desktop Table */}
-          <div className="relative mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/70 dark:bg-[#090d16]/70">
+          <div className={`relative mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/70 dark:bg-[#090d16]/70 transition-opacity ${loading ? 'opacity-60' : ''}`}>
             <table className="w-full text-left border-collapse font-mono text-xs">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-white/[0.07] bg-slate-50/90 dark:bg-white/[0.02] text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
@@ -559,7 +574,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => setSelectedPlayerKey(pKey)}
+                              onClick={() => { setSelectedPlayerKey(pKey); setPage(1); }}
                               title="Filter transfers for this player"
                               className="font-semibold text-slate-900 dark:text-white hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors text-left"
                             >
@@ -616,7 +631,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
                           <CommentEditor
                             logId={tx.log_id}
                             initialComment={tx.comment}
-                            onSave={onUpdateComment}
+                            onSave={handleSaveComment}
                           />
                         </td>
 
@@ -638,7 +653,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
       {viewMode === 'players' && (
         <>
           {/* Mobile Player Cards */}
-          <div className="relative mt-4 space-y-2.5 md:hidden">
+          <div className={`relative mt-4 space-y-2.5 md:hidden transition-opacity ${loading ? 'opacity-60' : ''}`}>
             {filteredPlayers.length === 0 ? (
               <div className="text-center py-8 text-slate-400 dark:text-zinc-500 font-mono text-xs rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/60 dark:bg-[#0c101b]/70">
                 No players match your current filters.
@@ -727,7 +742,7 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
           </div>
 
           {/* Desktop Player Summary Table */}
-          <div className="relative mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/70 dark:bg-[#090d16]/70">
+          <div className={`relative mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/[0.07] bg-white/70 dark:bg-[#090d16]/70 transition-opacity ${loading ? 'opacity-60' : ''}`}>
             <table className="w-full text-left border-collapse font-mono text-xs">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-white/[0.07] bg-slate-50/90 dark:bg-white/[0.02] text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
@@ -843,6 +858,23 @@ export function PlayerTransfersTracker({ data, onUpdateComment }) {
           </div>
         </>
       )}
+
+      {/* Pagination */}
+      <div className="relative mt-4">
+        <PaginationBar
+          page={pagination.page}
+          limit={limit}
+          total={pagination.total}
+          totalPages={pagination.total_pages}
+          loading={loading}
+          itemLabel={viewMode === 'players' ? 'players' : 'transfers'}
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
+      </div>
     </div>
   );
 }

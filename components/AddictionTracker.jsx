@@ -1,6 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { api } from '../lib/api';
+import { usePaginatedQuery } from '../lib/usePaginatedQuery';
+import { PaginationBar } from './PaginationBar';
 import { formatTornTimestamp, formatCompactCurrency } from '../lib/utils';
 import {
   Pill,
@@ -53,14 +56,27 @@ function formatCountdown(sec) {
   return `${h}h ${String(m).padStart(2, '0')}m ${String(rem).padStart(2, '0')}s`;
 }
 
-export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings }) {
+const DEFAULT_ADDICTION_PARAMS = { page: 1, limit: 10, filter: 'all' };
+
+export function AddictionTracker({ data: initialData, onUpdateMitigation, onUpdateSettings, lastSynced = null }) {
   const [simJp, setSimJp] = useState(0);
   const [simInitialized, setSimInitialized] = useState(false);
   const [eventFilter, setEventFilter] = useState('all'); // 'all' | 'drugs' | 'reduction' | 'decay'
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [hoveredDayIdx, setHoveredDayIdx] = useState(null);
   const [secondsToDecay, setSecondsToDecay] = useState(0);
   const [savingMitigation, setSavingMitigation] = useState(false);
   const [savingPlan, setSavingPlan] = useState(false);
+
+  const queryParams = useMemo(() => ({ page, limit, filter: eventFilter }), [page, limit, eventFilter]);
+  const { data, loading, refetch } = usePaginatedQuery({
+    initialData,
+    fetcher: api.getAddiction,
+    params: queryParams,
+    defaultParams: DEFAULT_ADDICTION_PARAMS,
+    refreshKey: lastSynced,
+  });
 
   useEffect(() => {
     if (!data) return;
@@ -111,7 +127,11 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
     stats = {},
     daily_series = [],
     events = [],
+    event_counts: eventCounts = null,
+    pagination: rawPagination = null,
   } = data;
+
+  const pagination = rawPagination || { page: 1, limit, total: events.length, total_pages: 1 };
 
   const severity = getApSeverity(current_ap);
   const maxSliderJp = Math.max(jp_planner.jp_available || 0, current_ap, 50);
@@ -124,6 +144,9 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
     setSavingMitigation(true);
     try {
       await onUpdateMitigation(val === 'auto' ? null : Number(val));
+      if (page !== 1 || limit !== 10 || eventFilter !== 'all') {
+        await refetch();
+      }
     } finally {
       setSavingMitigation(false);
     }
@@ -134,6 +157,9 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
     setSavingPlan(true);
     try {
       await onUpdateSettings(patch);
+      if (page !== 1 || limit !== 10 || eventFilter !== 'all') {
+        await refetch();
+      }
     } finally {
       setSavingPlan(false);
     }
@@ -169,12 +195,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
     ? daily_series[hoveredDayIdx]
     : daily_series[daily_series.length - 1] || null;
 
-  const filteredEvents = events.filter((ev) => {
-    if (eventFilter === 'drugs') return ev.type === 'drug' || ev.type === 'overdose';
-    if (eventFilter === 'reduction') return ev.type === 'jp_reduction' || ev.type === 'rehab';
-    if (eventFilter === 'decay') return ev.type === 'decay';
-    return true;
-  });
+  const filteredEvents = events;
 
   const sourceLabelMap = {
     manual: 'Manual Override',
@@ -828,15 +849,15 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
 
           <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono overflow-x-auto no-scrollbar">
             {[
-              { id: 'all', label: 'All' },
-              { id: 'drugs', label: 'Drugs' },
-              { id: 'reduction', label: 'JP / Rehab' },
-              { id: 'decay', label: 'Decay (-20)' },
+              { id: 'all', label: `All${eventCounts ? ` (${eventCounts.all})` : ''}` },
+              { id: 'drugs', label: `Drugs${eventCounts ? ` (${eventCounts.drugs})` : ''}` },
+              { id: 'reduction', label: `JP / Rehab${eventCounts ? ` (${eventCounts.reduction})` : ''}` },
+              { id: 'decay', label: `Decay (-20)${eventCounts ? ` (${eventCounts.decay})` : ''}` },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setEventFilter(tab.id)}
+                onClick={() => { setEventFilter(tab.id); setPage(1); }}
                 className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
                   eventFilter === tab.id
                     ? 'bg-white dark:bg-white/[0.09] text-slate-900 dark:text-white font-semibold border border-slate-200 dark:border-white/[0.12] shadow-sm'
@@ -850,7 +871,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
         </div>
 
         {/* Mobile Cards */}
-        <div className="mt-4 space-y-2 md:hidden max-h-[420px] overflow-y-auto pr-0.5">
+        <div className={`mt-4 space-y-2 md:hidden transition-opacity ${loading ? 'opacity-60' : ''}`}>
           {filteredEvents.length === 0 ? (
             <div className="text-center py-8 text-slate-400 dark:text-zinc-500 font-mono text-xs rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/60 dark:bg-[#0c101b]/70">
               No addiction events found in this filter.
@@ -899,7 +920,7 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
         </div>
 
         {/* Desktop Table */}
-        <div className="mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08] max-h-[380px]">
+        <div className={`mt-4 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08] transition-opacity ${loading ? 'opacity-60' : ''}`}>
           <table className="w-full text-left font-mono text-xs">
             <thead className="bg-slate-100/95 dark:bg-[#090d16]/95 text-slate-600 dark:text-zinc-400 border-b border-slate-200 dark:border-white/[0.08] sticky top-0">
               <tr>
@@ -955,6 +976,23 @@ export function AddictionTracker({ data, onUpdateMitigation, onUpdateSettings })
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="mt-4">
+          <PaginationBar
+            page={pagination.page}
+            limit={limit}
+            total={pagination.total}
+            totalPages={pagination.total_pages}
+            loading={loading}
+            itemLabel="events"
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+          />
         </div>
       </div>
     </div>

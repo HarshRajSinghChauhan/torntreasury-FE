@@ -1,6 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { api } from '../lib/api';
+import { useDebouncedValue, usePaginatedQuery } from '../lib/usePaginatedQuery';
+import { PaginationBar } from './PaginationBar';
 import { formatCurrency, formatCompactCurrency } from '../lib/utils';
 import {
   Plane,
@@ -11,6 +14,7 @@ import {
   Receipt,
   Percent,
   Building2,
+  Search,
 } from 'lucide-react';
 
 function CountryFlag({ country }) {
@@ -131,8 +135,27 @@ function CountryFlag({ country }) {
   }
 }
 
-export function CogsLedger({ data }) {
+const DEFAULT_LEDGER_PARAMS = { page: 1, limit: 10, category: 'all', search: '' };
+
+export function CogsLedger({ data: initialData, lastSynced = null }) {
   const [activeTab, setActiveTab] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 250);
+  const queryParams = useMemo(
+    () => ({ page, limit, category: activeTab, search: debouncedSearch }),
+    [page, limit, activeTab, debouncedSearch]
+  );
+
+  const { data, loading } = usePaginatedQuery({
+    initialData,
+    fetcher: api.getLedger,
+    params: queryParams,
+    defaultParams: DEFAULT_LEDGER_PARAMS,
+    refreshKey: lastSynced,
+  });
 
   if (!data) {
     return (
@@ -143,15 +166,9 @@ export function CogsLedger({ data }) {
     );
   }
 
-  const { summary, items = [] } = data;
-
-  const filteredItems = items.filter(item => {
-    const name = (item.item_name || '').toLowerCase();
-    if (activeTab === 'plushies') return name.includes('plushie');
-    if (activeTab === 'flowers') return name.includes('flower') || name.includes('heather') || name.includes('violet') || name.includes('blossom') || name.includes('peony') || name.includes('edelweiss') || name.includes('orchid') || name.includes('rose') || name.includes('dahlia') || name.includes('crocus') || name.includes('tribulus');
-    if (activeTab === 'drugs') return name.includes('xanax') || name.includes('drug') || name.includes('vicodin');
-    return true;
-  });
+  const { summary, items = [], category_counts: catCounts = {} } = data;
+  const pagination = data.pagination || { page: 1, limit, total: items.length, total_pages: 1 };
+  const filteredItems = items;
 
   return (
     <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden transition-all border-teal-200/80 dark:border-teal-500/20">
@@ -175,48 +192,64 @@ export function CogsLedger({ data }) {
           </div>
         </div>
 
-        {/* Tab Filters */}
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono overflow-x-auto no-scrollbar">
-          <button
-            onClick={() => setActiveTab('all')}
-            className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
-              activeTab === 'all'
-                ? 'bg-teal-50 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-500/30 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
-            }`}
-          >
-            All Items ({items.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('plushies')}
-            className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
-              activeTab === 'plushies'
-                ? 'bg-teal-50 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-500/30 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
-            }`}
-          >
-            Plushies
-          </button>
-          <button
-            onClick={() => setActiveTab('flowers')}
-            className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
-              activeTab === 'flowers'
-                ? 'bg-teal-50 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-500/30 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
-            }`}
-          >
-            Flowers
-          </button>
-          <button
-            onClick={() => setActiveTab('drugs')}
-            className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
-              activeTab === 'drugs'
-                ? 'bg-teal-50 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-500/30 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
-            }`}
-          >
-            Drugs
-          </button>
+        {/* Tab Filters & Search */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono overflow-x-auto no-scrollbar">
+            <button
+              onClick={() => { setActiveTab('all'); setPage(1); }}
+              className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
+                activeTab === 'all'
+                  ? 'bg-teal-50 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-500/30 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
+              }`}
+            >
+              All Items ({catCounts.all ?? summary.item_count ?? items.length})
+            </button>
+            <button
+              onClick={() => { setActiveTab('plushies'); setPage(1); }}
+              className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
+                activeTab === 'plushies'
+                  ? 'bg-teal-50 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-500/30 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
+              }`}
+            >
+              Plushies{catCounts.plushies !== undefined ? ` (${catCounts.plushies})` : ''}
+            </button>
+            <button
+              onClick={() => { setActiveTab('flowers'); setPage(1); }}
+              className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
+                activeTab === 'flowers'
+                  ? 'bg-teal-50 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-500/30 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
+              }`}
+            >
+              Flowers{catCounts.flowers !== undefined ? ` (${catCounts.flowers})` : ''}
+            </button>
+            <button
+              onClick={() => { setActiveTab('drugs'); setPage(1); }}
+              className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
+                activeTab === 'drugs'
+                  ? 'bg-teal-50 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-500/30 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
+              }`}
+            >
+              Drugs{catCounts.drugs !== undefined ? ` (${catCounts.drugs})` : ''}
+            </button>
+          </div>
+
+          <div className="relative w-full sm:w-48">
+            <Search className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search item or country..."
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] text-base sm:text-xs font-mono text-slate-800 dark:text-zinc-200 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-teal-500/50"
+            />
+          </div>
         </div>
       </div>
 
@@ -302,7 +335,7 @@ export function CogsLedger({ data }) {
       </div>
 
       {/* Mobile Cards */}
-      <div className="relative mt-5 space-y-2.5 md:hidden">
+      <div className={`relative mt-5 space-y-2.5 md:hidden transition-opacity ${loading ? 'opacity-60' : ''}`}>
         {filteredItems.length === 0 ? (
           <div className="text-center py-8 text-slate-400 dark:text-zinc-500 font-mono text-xs rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white/60 dark:bg-[#0c101b]/70">
             No inventory items matching this category yet.
@@ -369,7 +402,7 @@ export function CogsLedger({ data }) {
       </div>
 
       {/* Desktop Table */}
-      <div className="relative mt-6 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08]">
+      <div className={`relative mt-6 hidden md:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.08] transition-opacity ${loading ? 'opacity-60' : ''}`}>
         <table className="w-full text-left font-mono text-xs">
           <thead className="bg-slate-100/90 dark:bg-[#090d16]/95 text-slate-600 dark:text-zinc-400 border-b border-slate-200 dark:border-white/[0.08]">
             <tr>
@@ -459,6 +492,23 @@ export function CogsLedger({ data }) {
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Pagination */}
+      <div className="relative mt-4">
+        <PaginationBar
+          page={pagination.page}
+          limit={limit}
+          total={pagination.total}
+          totalPages={pagination.total_pages}
+          loading={loading}
+          itemLabel="items"
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
       </div>
     </div>
   );

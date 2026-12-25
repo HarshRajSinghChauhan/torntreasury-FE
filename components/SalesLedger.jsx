@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { api } from '../lib/api';
+import { useDebouncedValue, usePaginatedQuery } from '../lib/usePaginatedQuery';
+import { PaginationBar } from './PaginationBar';
 import { formatCurrency, formatCompactCurrency, formatTornTimestamp } from '../lib/utils';
 import {
   Handshake,
@@ -13,14 +16,10 @@ import {
   Search,
   ExternalLink,
   X,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Receipt,
   Sparkles,
 } from 'lucide-react';
-
-const MODAL_PAGE_SIZE = 10;
 
 function buildSmoothPath(points) {
   if (points.length === 0) return '';
@@ -320,10 +319,33 @@ function SalesTrendLineChart({
 
 function PlayerTradesModal({ player, onClose }) {
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [tradesData, setTradesData] = useState(null);
+  const [loadingTrades, setLoadingTrades] = useState(false);
 
   useEffect(() => {
     setPage(1);
+    setTradesData(null);
   }, [player?.player_key]);
+
+  useEffect(() => {
+    if (!player?.player_key) return;
+    let active = true;
+    setLoadingTrades(true);
+    api.getSalesLedgerPlayerTrades(player.player_key, { page, limit })
+      .then((res) => {
+        if (active) setTradesData(res);
+      })
+      .catch(() => {
+        if (active) setTradesData({ trades: [], pagination: { page: 1, limit, total: 0, total_pages: 1 } });
+      })
+      .finally(() => {
+        if (active) setLoadingTrades(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [player?.player_key, page, limit]);
 
   useEffect(() => {
     if (!player) return;
@@ -336,11 +358,13 @@ function PlayerTradesModal({ player, onClose }) {
 
   if (!player) return null;
 
-  const trades = player.trades || [];
-  const totalPages = Math.max(1, Math.ceil(trades.length / MODAL_PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const startIdx = (safePage - 1) * MODAL_PAGE_SIZE;
-  const pageTrades = trades.slice(startIdx, startIdx + MODAL_PAGE_SIZE);
+  const pageTrades = tradesData?.trades || [];
+  const pagination = tradesData?.pagination || {
+    page,
+    limit,
+    total: player.trade_count || 0,
+    total_pages: Math.max(1, Math.ceil((player.trade_count || 0) / limit)),
+  };
 
   return (
     <div
@@ -397,8 +421,14 @@ function PlayerTradesModal({ player, onClose }) {
         </div>
 
         {/* Trades List */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5">
-          {pageTrades.length === 0 ? (
+        <div className={`flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5 transition-opacity ${loadingTrades ? 'opacity-60' : ''}`}>
+          {loadingTrades && !tradesData ? (
+            <div className="space-y-2.5 animate-pulse">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-20 rounded-2xl bg-slate-100 dark:bg-white/[0.04]" />
+              ))}
+            </div>
+          ) : pageTrades.length === 0 ? (
             <div className="text-center py-10 text-xs font-mono text-slate-400 dark:text-zinc-500">
               No trade records found for this player.
             </div>
@@ -460,66 +490,88 @@ function PlayerTradesModal({ player, onClose }) {
         </div>
 
         {/* Pagination Footer */}
-        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50/80 dark:bg-[#090d16]/80 text-xs font-mono">
-          <span className="text-slate-500 dark:text-zinc-400">
-            Showing {trades.length === 0 ? 0 : startIdx + 1}–{Math.min(startIdx + MODAL_PAGE_SIZE, trades.length)} of{' '}
-            {trades.length} trades
-          </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={safePage <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.04] text-slate-700 dark:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              Prev
-            </button>
-            <span className="px-2.5 text-slate-700 dark:text-zinc-300 tabular-nums">
-              Page {safePage} / {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={safePage >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.04] text-slate-700 dark:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors"
-            >
-              Next
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50/80 dark:bg-[#090d16]/80">
+          <PaginationBar
+            compact
+            page={pagination.page}
+            limit={limit}
+            total={pagination.total}
+            totalPages={pagination.total_pages}
+            loading={loadingTrades}
+            itemLabel="trades"
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+          />
         </div>
       </div>
     </div>
   );
 }
 
-export function SalesLedger({ data, loading }) {
+const DEFAULT_SALES_LEDGER_PARAMS = {
+  playersPage: 1,
+  playersLimit: 10,
+  playerSearch: '',
+  itemsPage: 1,
+  itemsLimit: 10,
+  itemSearch: '',
+};
+
+export function SalesLedger({ data: initialData, loading: initialLoading, lastSynced = null }) {
   const [activeTab, setActiveTab] = useState('trade'); // 'trade' | 'market' | 'bazaar'
   const [playerSearch, setPlayerSearch] = useState('');
   const [marketItemSearch, setMarketItemSearch] = useState('');
+  const [playersPage, setPlayersPage] = useState(1);
+  const [playersLimit, setPlayersLimit] = useState(10);
+  const [itemsPage, setItemsPage] = useState(1);
+  const [itemsLimit, setItemsLimit] = useState(10);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
 
+  const debouncedPlayerSearch = useDebouncedValue(playerSearch.trim(), 250);
+  const debouncedItemSearch = useDebouncedValue(marketItemSearch.trim(), 250);
+
+  const queryParams = useMemo(
+    () => ({
+      playersPage,
+      playersLimit,
+      playerSearch: debouncedPlayerSearch,
+      itemsPage,
+      itemsLimit,
+      itemSearch: debouncedItemSearch,
+    }),
+    [playersPage, playersLimit, debouncedPlayerSearch, itemsPage, itemsLimit, debouncedItemSearch]
+  );
+
+  const { data, loading: queryLoading } = usePaginatedQuery({
+    initialData,
+    fetcher: api.getSalesLedger,
+    params: queryParams,
+    defaultParams: DEFAULT_SALES_LEDGER_PARAMS,
+    refreshKey: lastSynced,
+  });
+
+  const loading = Boolean(initialLoading || queryLoading);
   const tradeData = data?.trade || { summary: {}, series_30d: [], series_7d: [], players: [] };
   const marketData = data?.item_market || { summary: {}, series_30d: [], series_7d: [], items: [] };
 
-  const filteredPlayers = useMemo(() => {
-    const q = playerSearch.trim().toLowerCase();
-    if (!q) return tradeData.players || [];
-    return (tradeData.players || []).filter(
-      (p) =>
-        (p.player_name || '').toLowerCase().includes(q) ||
-        String(p.player_id || '').includes(q)
-    );
-  }, [tradeData.players, playerSearch]);
+  const filteredPlayers = tradeData.players || [];
+  const playersPagination = tradeData.players_pagination || {
+    page: 1,
+    limit: playersLimit,
+    total: filteredPlayers.length,
+    total_pages: 1,
+  };
 
-  const filteredMarketItems = useMemo(() => {
-    const q = marketItemSearch.trim().toLowerCase();
-    if (!q) return marketData.items || [];
-    return (marketData.items || []).filter((it) =>
-      (it.item_name || '').toLowerCase().includes(q)
-    );
-  }, [marketData.items, marketItemSearch]);
+  const filteredMarketItems = marketData.items || [];
+  const itemsPagination = marketData.items_pagination || {
+    page: 1,
+    limit: itemsLimit,
+    total: filteredMarketItems.length,
+    total_pages: 1,
+  };
 
   if (loading && !data) {
     return (
@@ -673,14 +725,14 @@ export function SalesLedger({ data, loading }) {
                 <input
                   type="text"
                   value={playerSearch}
-                  onChange={(e) => setPlayerSearch(e.target.value)}
+                  onChange={(e) => { setPlayerSearch(e.target.value); setPlayersPage(1); }}
                   placeholder="Search player or ID..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-[#070a12] border border-slate-200 dark:border-white/[0.08] rounded-xl text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50"
+                  className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-[#070a12] border border-slate-200 dark:border-white/[0.08] rounded-xl text-base sm:text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50"
                 />
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className={`overflow-x-auto transition-opacity ${queryLoading ? 'opacity-60' : ''}`}>
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200/80 dark:border-white/[0.06] text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400 bg-slate-100/60 dark:bg-white/[0.02]">
@@ -742,6 +794,23 @@ export function SalesLedger({ data, loading }) {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            <div className="px-4 py-3 border-t border-slate-200/80 dark:border-white/[0.06]">
+              <PaginationBar
+                compact
+                page={playersPagination.page}
+                limit={playersLimit}
+                total={playersPagination.total}
+                totalPages={playersPagination.total_pages}
+                loading={queryLoading}
+                itemLabel="players"
+                onPageChange={setPlayersPage}
+                onLimitChange={(nextLimit) => {
+                  setPlayersLimit(nextLimit);
+                  setPlayersPage(1);
+                }}
+              />
             </div>
           </div>
         </div>
@@ -830,14 +899,14 @@ export function SalesLedger({ data, loading }) {
                 <input
                   type="text"
                   value={marketItemSearch}
-                  onChange={(e) => setMarketItemSearch(e.target.value)}
+                  onChange={(e) => { setMarketItemSearch(e.target.value); setItemsPage(1); }}
                   placeholder="Filter items..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-[#070a12] border border-slate-200 dark:border-white/[0.08] rounded-xl text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:border-cyan-500/50"
+                  className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-[#070a12] border border-slate-200 dark:border-white/[0.08] rounded-xl text-base sm:text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:border-cyan-500/50"
                 />
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className={`overflow-x-auto transition-opacity ${queryLoading ? 'opacity-60' : ''}`}>
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200/80 dark:border-white/[0.06] text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400 bg-slate-100/60 dark:bg-white/[0.02]">
@@ -886,6 +955,23 @@ export function SalesLedger({ data, loading }) {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            <div className="px-4 py-3 border-t border-slate-200/80 dark:border-white/[0.06]">
+              <PaginationBar
+                compact
+                page={itemsPagination.page}
+                limit={itemsLimit}
+                total={itemsPagination.total}
+                totalPages={itemsPagination.total_pages}
+                loading={queryLoading}
+                itemLabel="items"
+                onPageChange={setItemsPage}
+                onLimitChange={(nextLimit) => {
+                  setItemsLimit(nextLimit);
+                  setItemsPage(1);
+                }}
+              />
             </div>
           </div>
         </div>
