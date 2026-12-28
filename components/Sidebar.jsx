@@ -9,6 +9,7 @@ import {
   Shield,
   Swords,
   Plane,
+  Package,
   Store,
   Receipt,
   Target,
@@ -31,6 +32,7 @@ export const NAV_ITEMS = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/sales-ledger', label: 'Trade & Market Sales', icon: Store },
   { href: '/ledger', label: 'Travel & COGS Ledger', icon: Plane },
+  { href: '/inventory', label: 'Inventory & Sell Calc', icon: Package },
   { href: '/expenses', label: 'Expenses & Purchases', icon: Receipt },
   { href: '/budget', label: 'Budget & Goals', icon: Target },
   { href: '/bank-vault', label: 'Bank & Vault Reserves', icon: Landmark },
@@ -118,7 +120,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
   );
 
   const renderStatusFooter = (isCollapsed = false) => (
-    <div className="p-3 border-t border-slate-200/80 dark:border-white/[0.06]">
+    <div className="p-3 border-t border-slate-200/80 dark:border-white/[0.06] space-y-2">
       <div
         className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-slate-100/80 dark:bg-zinc-900/50 border border-slate-200/70 dark:border-white/[0.05] text-[11px] font-mono ${
           isCollapsed ? 'justify-center px-1.5' : 'justify-between'
@@ -143,6 +145,21 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
           </span>
         )}
       </div>
+
+      {!isCollapsed && (
+        <div className="px-1 text-center text-[10px] font-mono text-slate-400 dark:text-zinc-500">
+          Built by{' '}
+          <a
+            href="https://www.torn.com/profiles.php?XID=4192781"
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold text-slate-600 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+            title="View AuraFarm's Torn City profile"
+          >
+            AuraFarm [4192781]
+          </a>
+        </div>
+      )}
     </div>
   );
 
