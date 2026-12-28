@@ -23,10 +23,12 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { useTreasury } from './TreasuryProvider';
 import { formatCurrency, formatCompactCurrency, formatTornTimestamp } from '../lib/utils';
 
 const TRADE_PCT_PRESETS = [95, 98, 100, 101];
 const MARKET_FEE_OPTIONS = [5, 15];
+const AUTO_REFRESH_STALE_SECONDS = 15 * 60;
 
 function roundMoney(num) {
   return Math.round(Number(num) || 0);
@@ -38,6 +40,7 @@ function formatPct(num) {
 }
 
 export function InventorySellPlanner() {
+  const { keyStatus } = useTreasury();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -67,6 +70,7 @@ export function InventorySellPlanner() {
 
   const saveSettingsTimerRef = useRef(null);
   const calcSectionRef = useRef(null);
+  const autoRefreshTriggeredRef = useRef(false);
 
   const hydrateFromPayload = (payload) => {
     setData(payload);
@@ -147,6 +151,18 @@ export function InventorySellPlanner() {
       setRefreshing(false);
     }
   };
+
+  // Auto-refresh once on page open if cached snapshot is missing or older than 15 minutes
+  useEffect(() => {
+    if (loading || !data || !keyStatus?.is_configured || autoRefreshTriggeredRef.current) return;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const fetchedAt = Number(data.inventory_meta?.fetched_at) || 0;
+    const isStale = !data.inventory_meta?.has_snapshot || !fetchedAt || (nowSec - fetchedAt) >= AUTO_REFRESH_STALE_SECONDS;
+    if (isStale) {
+      autoRefreshTriggeredRef.current = true;
+      handleRefreshInventory();
+    }
+  }, [loading, data, keyStatus?.is_configured]);
 
   const openLockEditor = (item) => {
     if (!item.is_tradeable) return;
