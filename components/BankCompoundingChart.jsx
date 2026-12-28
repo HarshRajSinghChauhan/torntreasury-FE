@@ -1939,18 +1939,96 @@ export function BankCompoundingChart({
             Exact Rollover Schedule ({withSavingSim.rollover_schedule.length} cycles &bull;{' '}
             {budgetedSavingAmount > 0
               ? (depositMode === 'once'
-                ? `+${formatCompactCurrency(budgetedSavingAmount)} next week`
-                : `+${formatCompactCurrency(budgetedSavingAmount)}/wk`)
+                ? `+${formatCompactCurrency(budgetedSavingAmount)} once on Cycle #1`
+                : `+${formatCompactCurrency(budgetedSavingAmount)}/wk every cycle`)
               : 'interest only'})
           </span>
           {showSchedule ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
         </button>
 
-        {showSchedule && (
-          <>
-            {/* Mobile Cards View — Rollover Schedule */}
-            <div className="mt-2.5 space-y-2 md:hidden">
-              {withSavingSim.rollover_schedule.map((row) => (
+        {showSchedule && (() => {
+          const scheduleRows = withSavingSim.rollover_schedule;
+          const totalScheduleInterest = scheduleRows.reduce((s, r) => s + (r.interest_earned || 0), 0);
+          const totalScheduleSaved = scheduleRows.reduce((s, r) => s + (r.contribution_added || 0), 0);
+          const finalScheduleBalance = scheduleRows.length > 0 ? scheduleRows[scheduleRows.length - 1].total_balance : 0;
+
+          return (
+            <>
+              {/* Inline Forecast Controls & Totals Toolbar */}
+              <div className="mt-2.5 p-3 rounded-xl bg-slate-50/90 dark:bg-[#090d16]/85 border border-slate-200/80 dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-[11px] font-mono">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-0.5 bg-white dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => { setDepositMode('once'); setHoveredC2(null); }}
+                      className={`px-2.5 py-1 rounded-md transition-all whitespace-nowrap ${
+                        depositMode === 'once'
+                          ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300 font-semibold border border-violet-500/25'
+                          : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
+                      }`}
+                    >
+                      Next Week (1×)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setDepositMode('recurring'); setHoveredC2(null); }}
+                      className={`px-2.5 py-1 rounded-md transition-all whitespace-nowrap ${
+                        depositMode === 'recurring'
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-500/25'
+                          : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
+                      }`}
+                    >
+                      Every Week (+Target)
+                    </button>
+                  </div>
+
+                  <select
+                    value={reinvestSource}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setReinvestSource(next);
+                      if (next === 'custom' && customReinvest === '') {
+                        setCustomReinvest(String(Math.round(weeklyGoal || 5000000)));
+                      }
+                    }}
+                    className="px-2 py-1 rounded-lg glass-input text-[10.5px] text-slate-900 dark:text-white focus:outline-none"
+                    aria-label="Target weekly bank deposit source"
+                  >
+                    <option value="goal">Bank Target Y ({formatCompactCurrency(weeklyGoal)}/wk)</option>
+                    <option value="avg">4-Wk Avg ({formatCompactCurrency(avgWeeklySaved)}/wk)</option>
+                    <option value="custom">Custom $/wk...</option>
+                  </select>
+
+                  {reinvestSource === 'custom' && (
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={customReinvest}
+                      onChange={(e) => setCustomReinvest(e.target.value)}
+                      placeholder="$/wk"
+                      className="w-28 px-2 py-1 rounded-lg glass-input text-[10.5px] text-slate-900 dark:text-white focus:outline-none"
+                      aria-label="Custom weekly deposit amount"
+                    />
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[10.5px] tabular-nums">
+                  <span className="text-slate-500 dark:text-zinc-400">
+                    Total Int: <strong className="text-emerald-600 dark:text-emerald-400">+{formatCurrency(totalScheduleInterest)}</strong>
+                  </span>
+                  <span className="text-slate-500 dark:text-zinc-400">
+                    Total Added: <strong className="text-violet-600 dark:text-violet-300">+{formatCurrency(totalScheduleSaved)}</strong>
+                  </span>
+                  <span className="text-slate-500 dark:text-zinc-400">
+                    Final: <strong className="text-slate-900 dark:text-white">{formatCurrency(finalScheduleBalance)}</strong>
+                  </span>
+                </div>
+              </div>
+
+              {/* Mobile Cards View — Rollover Schedule */}
+              <div className="mt-2.5 space-y-2 md:hidden">
+                {scheduleRows.map((row) => (
                 <div
                   key={row.cycle}
                   className={`p-3.5 rounded-2xl border font-mono text-xs space-y-2 tabular-nums ${
@@ -2015,7 +2093,7 @@ export function BankCompoundingChart({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/60 dark:divide-white/[0.05] text-xs font-mono tabular-nums">
-                  {withSavingSim.rollover_schedule.map((row) => (
+                  {scheduleRows.map((row) => (
                     <tr key={row.cycle} className={row.is_active_cycle ? 'bg-blue-50/50 dark:bg-blue-500/[0.06]' : ''}>
                       <td className="py-2.5 px-4 text-slate-700 dark:text-zinc-300">
                         #{row.cycle}
@@ -2043,8 +2121,9 @@ export function BankCompoundingChart({
                 </tbody>
               </table>
             </div>
-          </>
-        )}
+            </>
+          );
+        })()}
       </div>
     </div>
   );
