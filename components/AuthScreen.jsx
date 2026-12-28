@@ -210,6 +210,18 @@ export function AuthScreen({ onAuthenticated }) {
             <span>Per-user isolated UUID ledger &amp; JWT session</span>
           </div>
         </div>
+
+        <p className="mt-4 text-center text-[11px] font-mono text-slate-500 dark:text-zinc-500">
+          Built by{' '}
+          <a
+            href="https://www.torn.com/profiles.php?XID=4192781"
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold text-slate-700 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+          >
+            AuraFarm [4192781]
+          </a>
+        </p>
       </div>
     </div>
   );

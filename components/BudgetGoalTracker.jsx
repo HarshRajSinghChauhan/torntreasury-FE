@@ -86,6 +86,18 @@ function formatLateTag(hours) {
   return hours > 0 ? `+${hours.toFixed(0)}h late` : `${hours.toFixed(0)}h early`;
 }
 
+function formatRoundCompact(amount) {
+  if (amount === undefined || amount === null) return '$0';
+  const num = typeof amount === 'string' ? parseFloat(amount) : amount;
+  if (isNaN(num)) return '$0';
+  const sign = num < 0 ? '-' : '';
+  const abs = Math.abs(num);
+  if (abs >= 1_000_000_000) return `${sign}$${Math.round(abs / 1_000_000_000)}B`;
+  if (abs >= 1_000_000) return `${sign}$${Math.round(abs / 1_000_000)}M`;
+  if (abs >= 1_000) return `${sign}$${Math.round(abs / 1_000)}k`;
+  return `${sign}$${Math.round(abs)}`;
+}
+
 const EMPTY_FORM = {
   label: '',
   category: 'drug',
@@ -497,7 +509,7 @@ export function BudgetGoalTracker({
   const svgH = 240;
   const padL = 54;
   const padR = 16;
-  const padT = 20;
+  const padT = 28;
   const padB = 40;
   const plotW = svgW - padL - padR;
   const plotH = svgH - padT - padB;
@@ -1339,7 +1351,53 @@ export function BudgetGoalTracker({
           </div>
         </div>
 
-        <div className="w-full overflow-x-auto pb-1">
+        <div className="relative w-full overflow-x-auto pb-1">
+          {hoveredWeekIdx !== null && weeks[hoveredWeekIdx] && (() => {
+            const hw = weeks[hoveredWeekIdx];
+            const pctLeft = ((padL + slotW * hoveredWeekIdx + slotW / 2) / svgW) * 100;
+            const alignRight = hoveredWeekIdx >= weeks.length - 2;
+            const alignLeft = hoveredWeekIdx <= 1;
+            const posClass = alignRight
+              ? '-translate-x-full'
+              : alignLeft
+              ? 'translate-x-0'
+              : '-translate-x-1/2';
+
+            return (
+              <div
+                className={`pointer-events-none hidden sm:block absolute top-2 z-20 min-w-[205px] rounded-xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-md border border-slate-200 dark:border-white/[0.12] shadow-xl p-2.5 text-[11px] font-mono tabular-nums ${posClass}`}
+                style={{ left: `${pctLeft}%` }}
+              >
+                <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-200/80 dark:border-white/[0.08]">
+                  <span className="font-semibold text-slate-900 dark:text-white">{hw.label}</span>
+                  {hw.is_current && (
+                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-300">LIVE</span>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-slate-500 dark:text-zinc-400">Total Income</span>
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                      {hw.income.total >= 0 ? '+' : ''}{formatCurrency(hw.income.total)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-slate-500 dark:text-zinc-400">Total Expense</span>
+                    <span className="font-semibold text-rose-600 dark:text-rose-400">
+                      -{formatCurrency(hw.expense.total)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-200/80 dark:border-white/[0.08]">
+                    <span className="text-slate-600 dark:text-zinc-300">Net Saved</span>
+                    <span className={`font-bold ${hw.net_saved >= 0 ? 'text-emerald-600 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400'}`}>
+                      {hw.net_saved >= 0 ? '+' : ''}{formatCurrency(hw.net_saved)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           <svg
             viewBox={`0 0 ${svgW} ${svgH}`}
             className="w-full min-w-[460px] sm:min-w-0 h-auto select-none"
@@ -1407,10 +1465,38 @@ export function BudgetGoalTracker({
                     }
                   />
                   <rect x={cx - barW - 2} y={padT + plotH - incH} width={barW} height={Math.max(incH, w.income.total > 0 ? 2 : 0)} rx="4" fill="#10b981" opacity={isSelected ? 1 : 0.82} />
+                  {w.income.total !== 0 && (
+                    <text
+                      x={cx - 2}
+                      y={Math.max(padT + 8, padT + plotH - incH - 5)}
+                      textAnchor="end"
+                      className={`text-[9px] font-mono tabular-nums ${
+                        isSelected
+                          ? 'fill-emerald-600 dark:fill-emerald-300 font-bold'
+                          : 'fill-slate-700 dark:fill-zinc-200 font-semibold'
+                      }`}
+                    >
+                      {formatRoundCompact(w.income.total)}
+                    </text>
+                  )}
                   <rect x={cx + 2} y={padT + plotH - expH} width={barW} height={Math.max(expH, w.expense.total > 0 ? 2 : 0)} rx="4" fill="#f43f5e" opacity={isSelected ? 1 : 0.82} />
+                  {w.expense.total > 0 && (
+                    <text
+                      x={cx + 2}
+                      y={Math.max(padT + 8, padT + plotH - expH - 5)}
+                      textAnchor="start"
+                      className={`text-[9px] font-mono tabular-nums ${
+                        isSelected
+                          ? 'fill-rose-600 dark:fill-rose-300 font-bold'
+                          : 'fill-slate-600 dark:fill-zinc-300 font-semibold'
+                      }`}
+                    >
+                      {formatRoundCompact(w.expense.total)}
+                    </text>
+                  )}
                   <circle
                     cx={cx}
-                    cy={padT - 8}
+                    cy={padT - 12}
                     r="4"
                     fill={
                       w.goal_achieved
