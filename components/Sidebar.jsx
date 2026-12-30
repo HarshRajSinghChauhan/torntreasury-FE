@@ -32,7 +32,7 @@ export const NAV_ITEMS = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/sales-ledger', label: 'Trade & Market Sales', icon: Store },
   { href: '/ledger', label: 'Travel & COGS Ledger', icon: Plane },
-  { href: '/inventory', label: 'Inventory & Sell Calc', icon: Package },
+  { href: '/inventory', label: 'Inventory & Payouts', icon: Package },
   { href: '/expenses', label: 'Expenses & Purchases', icon: Receipt },
   { href: '/budget', label: 'Budget & Goals', icon: Target },
   { href: '/bank-vault', label: 'Bank & Vault Reserves', icon: Landmark },
