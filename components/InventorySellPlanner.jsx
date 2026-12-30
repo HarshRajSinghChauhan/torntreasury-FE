@@ -21,9 +21,11 @@ import {
   TrendingUp,
   Filter,
   AlertCircle,
+  LineChart,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useTreasury } from './TreasuryProvider';
+import { ItemPriceHistoryModal } from './ItemPriceHistoryModal';
 import { formatCurrency, formatCompactCurrency, formatTornTimestamp } from '../lib/utils';
 
 const TRADE_PCT_PRESETS = [95, 98, 100, 101];
@@ -57,8 +59,17 @@ export function InventorySellPlanner() {
   const [editingLockItemId, setEditingLockItemId] = useState(null);
   const [lockDraftQty, setLockDraftQty] = useState('');
 
-  // Sell calculator selection: { [item_id]: sellQty }
+  // Payout calculator selection: { [item_id]: sellQty }
   const [selectedMap, setSelectedMap] = useState({});
+  // Per-item custom trader offer ($/ea), only applied when tradePricingMode === 'price'
+  const [tradePricingMode, setTradePricingMode] = useState('percent'); // 'percent' | 'price'
+  const [customPricesMap, setCustomPricesMap] = useState({});
+  // Optional lump-sum batch offer comparison check (collapsed by default)
+  const [showLumpSum, setShowLumpSum] = useState(false);
+  const [lumpSumOfferInput, setLumpSumOfferInput] = useState('');
+  // MV trend badge window ('7d' | '30d') and chart modal item
+  const [trendWindow, setTrendWindow] = useState('7d');
+  const [chartItem, setChartItem] = useState(null);
 
   // Selling terms (hydrated from backend user_inventory_settings)
   const [marketFeePct, setMarketFeePct] = useState(5);
@@ -291,10 +302,32 @@ export function InventorySellPlanner() {
       delete next[itemId];
       return next;
     });
+    setCustomPricesMap((prev) => {
+      if (prev[itemId] === undefined) return prev;
+      const next = { ...prev };
+      delete next[itemId];
+      return next;
+    });
   };
 
   const handleClearSelection = () => {
     setSelectedMap({});
+    setCustomPricesMap({});
+    setLumpSumOfferInput('');
+  };
+
+  const handleUpdateCustomPrice = (itemId, rawVal) => {
+    if (rawVal === '') {
+      setCustomPricesMap((prev) => {
+        if (prev[itemId] === undefined) return prev;
+        const next = { ...prev };
+        delete next[itemId];
+        return next;
+      });
+      return;
+    }
+    const cleaned = rawVal.replace(/[^0-9.]/g, '');
+    setCustomPricesMap((prev) => ({ ...prev, [itemId]: cleaned }));
   };
 
   const handleMarketFeeChange = (feePct) => {
@@ -343,13 +376,14 @@ export function InventorySellPlanner() {
     return Math.min(200, Math.max(1, n));
   }, [defaultTradePctInput]);
 
-  // Compute Sell Calculator breakdown
+  // Compute Payout Calculator breakdown
   const calc = useMemo(() => {
     const rows = [];
     let totalMv = 0;
     let totalTradePayout = 0;
     let totalUnits = 0;
     let usedOverrideCount = 0;
+    let usedCustomPriceCount = 0;
     let hasExceededWarning = false;
 
     for (const [idStr, rawQty] of Object.entries(selectedMap)) {
@@ -361,11 +395,23 @@ export function InventorySellPlanner() {
       if (exceeds) hasExceededWarning = true;
 
       const hasOverride = Object.prototype.hasOwnProperty.call(categoryOverrides, item.category);
-      const appliedPct = hasOverride ? Number(categoryOverrides[item.category]) : defaultTradePct;
-      if (hasOverride) usedOverrideCount++;
+      const fallbackPct = hasOverride ? Number(categoryOverrides[item.category]) : defaultTradePct;
+
+      const rawOffer = customPricesMap[item.item_id];
+      const parsedOffer = rawOffer !== undefined && rawOffer !== '' ? Number(rawOffer) : NaN;
+      const hasCustomPrice = tradePricingMode === 'price' && Number.isFinite(parsedOffer) && parsedOffer > 0;
 
       const lineMv = qty * item.market_value;
-      const lineTrade = lineMv * (appliedPct / 100);
+      const lineTrade = hasCustomPrice ? qty * parsedOffer : lineMv * (fallbackPct / 100);
+      const customPctOfMv = hasCustomPrice && item.market_value > 0
+        ? (parsedOffer / item.market_value) * 100
+        : null;
+
+      if (hasCustomPrice) {
+        usedCustomPriceCount++;
+      } else if (hasOverride) {
+        usedOverrideCount++;
+      }
 
       totalMv += lineMv;
       totalTradePayout += lineTrade;
@@ -376,7 +422,11 @@ export function InventorySellPlanner() {
         qty,
         exceeds,
         hasOverride,
-        appliedPct,
+        fallbackPct,
+        appliedPct: customPctOfMv !== null ? customPctOfMv : fallbackPct,
+        hasCustomPrice,
+        customUnitPrice: hasCustomPrice ? parsedOffer : null,
+        customPctOfMv,
         lineMv: roundMoney(lineMv),
         lineTrade: roundMoney(lineTrade),
       });
@@ -392,6 +442,15 @@ export function InventorySellPlanner() {
     const tradeVsMv = tradeNet - roundedMv;
     const effectiveTradePct = totalMv > 0 ? (totalTradePayout / totalMv) * 100 : defaultTradePct;
 
+    // Optional lump-sum batch offer comparison check
+    const rawLump = lumpSumOfferInput.replace(/,/g, '').trim();
+    const lumpNum = rawLump !== '' ? Number(rawLump) : NaN;
+    const hasLumpSum = Number.isFinite(lumpNum) && lumpNum > 0;
+    const lumpSum = hasLumpSum ? roundMoney(lumpNum) : null;
+    const lumpSumPctOfMv = hasLumpSum && totalMv > 0 ? (lumpNum / totalMv) * 100 : null;
+    const lumpSumVsMv = hasLumpSum ? roundMoney(lumpNum) - roundedMv : null;
+    const lumpSumVsMarket = hasLumpSum ? roundMoney(lumpNum) - marketNet : null;
+
     return {
       rows,
       totalUnits,
@@ -403,9 +462,15 @@ export function InventorySellPlanner() {
       tradeVsMv,
       effectiveTradePct,
       usedOverrideCount,
+      usedCustomPriceCount,
       hasExceededWarning,
+      hasLumpSum,
+      lumpSum,
+      lumpSumPctOfMv,
+      lumpSumVsMv,
+      lumpSumVsMarket,
     };
-  }, [selectedMap, itemsById, categoryOverrides, defaultTradePct, marketFeePct]);
+  }, [selectedMap, itemsById, categoryOverrides, defaultTradePct, marketFeePct, tradePricingMode, customPricesMap, lumpSumOfferInput]);
 
   const overrideEntries = Object.entries(categoryOverrides).sort(([a], [b]) => a.localeCompare(b));
   const availableOverrideCategories = categories
@@ -435,7 +500,7 @@ export function InventorySellPlanner() {
             </div>
             <div>
               <h1 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white tracking-tight">
-                Inventory &amp; Sell Calculator
+                Inventory &amp; Payouts
               </h1>
               <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
                 Live holdings valued at Torn&apos;s once-daily Market Value (MV). Lock items you keep to isolate your liquidatable total.
@@ -664,7 +729,19 @@ export function InventorySellPlanner() {
                     <th className="py-2.5 px-2 text-right">Held</th>
                     <th className="py-2.5 px-2 text-center">Locked</th>
                     <th className="py-2.5 px-2 text-right">Sellable</th>
-                    <th className="py-2.5 px-2 text-right">Unit MV</th>
+                    <th className="py-2.5 px-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setTrendWindow((w) => (w === '7d' ? '30d' : '7d'))}
+                        className="inline-flex items-center gap-1 hover:text-teal-600 dark:hover:text-teal-400 transition-colors uppercase"
+                        title="Toggle MV % change period between 7d and 30d"
+                      >
+                        <span>Unit MV</span>
+                        <span className="px-1 py-0.5 rounded bg-slate-200/80 dark:bg-white/[0.08] text-[9px] text-slate-600 dark:text-zinc-300 lowercase">
+                          {trendWindow}
+                        </span>
+                      </button>
+                    </th>
                     <th className="py-2.5 pl-2 pr-2 text-right">Total Value</th>
                   </tr>
                 </thead>
@@ -701,7 +778,7 @@ export function InventorySellPlanner() {
                               title={
                                 item.sellable_qty <= 0
                                   ? (item.is_tradeable ? 'Fully locked' : 'Untradeable item')
-                                  : (isSelected ? 'Remove from calculator' : 'Add to sell calculator')
+                                  : (isSelected ? 'Remove from calculator' : 'Add to payout calculator')
                               }
                               className="w-4 h-4 rounded accent-emerald-600 cursor-pointer disabled:cursor-not-allowed disabled:opacity-35"
                             />
@@ -710,9 +787,15 @@ export function InventorySellPlanner() {
                           {/* Item Name + Meta Badges */}
                           <td className="py-2.5 px-2 min-w-[200px]">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-medium text-slate-900 dark:text-zinc-100">
-                                {item.name}
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setChartItem(item)}
+                                className="group/item inline-flex items-center gap-1 text-left font-medium text-slate-900 dark:text-zinc-100 hover:text-teal-600 dark:hover:text-teal-400 transition-colors cursor-pointer"
+                                title={`View ${item.name} daily MV chart`}
+                              >
+                                <span className="group-hover/item:underline">{item.name}</span>
+                                <LineChart className="w-3 h-3 text-slate-400 opacity-0 group-hover/item:opacity-100 group-hover/item:text-teal-500 transition-opacity shrink-0" />
+                              </button>
                               <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400">
                                 {item.category}
                               </span>
@@ -850,12 +933,43 @@ export function InventorySellPlanner() {
                             </span>
                           </td>
 
-                          {/* Unit MV */}
+                          {/* Unit MV + compact 7d/30d % change badge */}
                           <td className="py-2.5 px-2 text-right font-mono tabular-nums text-slate-600 dark:text-zinc-400">
                             {isZeroMv ? (
                               <span className="text-slate-400 dark:text-zinc-600">$0</span>
                             ) : (
-                              formatCurrency(item.market_value)
+                              (() => {
+                                const pct = trendWindow === '30d' ? item.mv_change_30d_pct : item.mv_change_7d_pct;
+                                const refDate = trendWindow === '30d' ? item.mv_30d_date : item.mv_7d_date;
+                                const refMv = trendWindow === '30d' ? item.mv_30d_ago : item.mv_7d_ago;
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => setChartItem(item)}
+                                    className="inline-flex flex-col items-end hover:text-teal-600 dark:hover:text-teal-400 transition-colors cursor-pointer"
+                                    title={
+                                      refMv !== null && refMv !== undefined
+                                        ? `${trendWindow} ago (${refDate}): ${formatCurrency(refMv)} — click to open chart`
+                                        : 'Click to open MV price history chart'
+                                    }
+                                  >
+                                    <span>{formatCurrency(item.market_value)}</span>
+                                    {pct !== null && pct !== undefined && (
+                                      <span
+                                        className={`text-[10px] font-semibold leading-tight ${
+                                          pct > 0
+                                            ? 'text-emerald-600 dark:text-emerald-400'
+                                            : pct < 0
+                                              ? 'text-rose-600 dark:text-rose-400'
+                                              : 'text-slate-400 dark:text-zinc-500'
+                                        }`}
+                                      >
+                                        {pct > 0 ? '+' : ''}{pct.toFixed(1)}%
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              })()
                             )}
                           </td>
 
@@ -879,7 +993,7 @@ export function InventorySellPlanner() {
             </div>
           </div>
 
-          {/* RIGHT: Sticky Sell Calculator */}
+          {/* RIGHT: Sticky Payout Calculator */}
           <div
             ref={calcSectionRef}
             className="xl:col-span-4 xl:sticky xl:top-20 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-xl border-teal-200/80 dark:border-teal-500/20 space-y-4"
@@ -891,7 +1005,7 @@ export function InventorySellPlanner() {
                 </div>
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-white leading-tight">
-                    Sell Calculator
+                    Payout Calculator
                   </h2>
                   <p className="text-[11px] font-mono text-slate-500 dark:text-zinc-400">
                     {calc.rows.length} item{calc.rows.length === 1 ? '' : 's'} · {calc.totalUnits.toLocaleString()} units
@@ -918,7 +1032,7 @@ export function InventorySellPlanner() {
               </div>
             ) : (
               <div className="space-y-2 max-h-[290px] overflow-y-auto pr-1">
-                {calc.rows.map(({ item, qty, exceeds, hasOverride, appliedPct, lineMv }) => (
+                {calc.rows.map(({ item, qty, exceeds, hasOverride, fallbackPct, hasCustomPrice, customPctOfMv, lineMv, lineTrade }) => (
                   <div
                     key={item.item_id}
                     className={`p-2.5 rounded-xl border transition-colors ${
@@ -934,11 +1048,25 @@ export function InventorySellPlanner() {
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] font-mono text-slate-500 dark:text-zinc-400">
                           <span>MV: {formatCurrency(item.market_value)}</span>
-                          {hasOverride && (
-                            <span className="px-1 py-0.2 rounded bg-teal-100 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300">
-                              {formatPct(appliedPct)} trade
+                          {hasCustomPrice ? (
+                            <span
+                              className={`px-1.5 py-0.2 rounded font-semibold ${
+                                customPctOfMv === null
+                                  ? 'bg-slate-200 dark:bg-white/[0.08] text-slate-600 dark:text-zinc-300'
+                                  : customPctOfMv >= 100
+                                    ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                                    : customPctOfMv >= 100 - marketFeePct
+                                      ? 'bg-teal-100 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300'
+                                      : 'bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                              }`}
+                            >
+                              {customPctOfMv !== null ? `${formatPct(customPctOfMv)} MV` : 'Custom $'}
                             </span>
-                          )}
+                          ) : hasOverride ? (
+                            <span className="px-1 py-0.2 rounded bg-teal-100 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300">
+                              {formatPct(fallbackPct)} trade
+                            </span>
+                          ) : null}
                         </div>
                       </div>
                       <button
@@ -970,9 +1098,44 @@ export function InventorySellPlanner() {
                         </button>
                       </div>
                       <span className="text-xs font-mono font-semibold text-slate-800 dark:text-zinc-200 tabular-nums">
-                        {formatCurrency(lineMv)}
+                        {formatCurrency(hasCustomPrice ? lineTrade : lineMv)}
                       </span>
                     </div>
+
+                    {/* Optional per-item offer input (only shown in Offer $ mode to keep default view calm) */}
+                    {tradePricingMode === 'price' && (
+                      <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-white/[0.05] flex items-center justify-between gap-2">
+                        <label className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 whitespace-nowrap">
+                          Offer $/ea
+                        </label>
+                        <div className="flex items-center gap-1 min-w-0">
+                          <div className="relative">
+                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">
+                              $
+                            </span>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              value={customPricesMap[item.item_id] ?? ''}
+                              onChange={(e) => handleUpdateCustomPrice(item.item_id, e.target.value)}
+                              placeholder={`Auto (${formatPct(fallbackPct)})`}
+                              className="w-32 pl-4 pr-2 py-1 rounded-lg bg-white dark:bg-[#0d121f] border border-slate-200 dark:border-white/[0.10] text-xs font-mono text-right text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-600 placeholder:text-[10px] tabular-nums focus:outline-none focus:border-emerald-500/60"
+                            />
+                          </div>
+                          {customPricesMap[item.item_id] !== undefined && (
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateCustomPrice(item.item_id, '')}
+                              className="p-1 text-slate-400 hover:text-rose-500 dark:text-zinc-500 dark:hover:text-rose-400"
+                              title="Reset to auto %"
+                              aria-label={`Reset custom price for ${item.name}`}
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
 
                     {exceeds && (
                       <p className="mt-1 text-[10px] font-mono text-amber-700 dark:text-amber-300">
@@ -1010,12 +1173,43 @@ export function InventorySellPlanner() {
                 </div>
               </div>
 
-              {/* Player Trade % Input */}
-              <div className="space-y-1.5">
+              {/* Player Trade Mode + % Input */}
+              <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
+                  <span className="text-xs font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
                     <Handshake className="w-3.5 h-3.5 text-emerald-500" />
-                    Player Trade %
+                    Player Trade
+                  </span>
+                  <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#090d16] border border-slate-200 dark:border-white/[0.08]">
+                    <button
+                      type="button"
+                      onClick={() => setTradePricingMode('percent')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold transition-all ${
+                        tradePricingMode === 'percent'
+                          ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/35 shadow-sm'
+                          : 'text-slate-500 dark:text-zinc-400 border border-transparent hover:text-slate-800 dark:hover:text-zinc-200'
+                      }`}
+                    >
+                      By %
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTradePricingMode('price')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold transition-all ${
+                        tradePricingMode === 'price'
+                          ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/35 shadow-sm'
+                          : 'text-slate-500 dark:text-zinc-400 border border-transparent hover:text-slate-800 dark:hover:text-zinc-200'
+                      }`}
+                    >
+                      Offer $
+                      {calc.usedCustomPriceCount > 0 ? ` (${calc.usedCustomPriceCount})` : ''}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-mono text-slate-500 dark:text-zinc-400">
+                    {tradePricingMode === 'price' ? 'Fallback % (blank rows)' : 'Default trade %'}
                   </label>
                   <div className="relative w-24">
                     <input
@@ -1176,7 +1370,13 @@ export function InventorySellPlanner() {
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                     <Handshake className="w-3.5 h-3.5" />
-                    Player Trade ({calc.usedOverrideCount > 0 ? `~${formatPct(calc.effectiveTradePct)} mixed` : formatPct(defaultTradePct)})
+                    Player Trade (
+                    {calc.usedCustomPriceCount > 0
+                      ? `~${formatPct(calc.effectiveTradePct)} custom`
+                      : calc.usedOverrideCount > 0
+                        ? `~${formatPct(calc.effectiveTradePct)} mixed`
+                        : formatPct(defaultTradePct)}
+                    )
                   </span>
                   <span className="text-sm font-mono font-bold text-emerald-900 dark:text-emerald-200 tabular-nums">
                     {formatCurrency(calc.tradeNet)}
@@ -1206,6 +1406,102 @@ export function InventorySellPlanner() {
                 </div>
               )}
 
+              {/* Optional Collapsible Lump-Sum Offer Check */}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowLumpSum((s) => !s)}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100/70 hover:bg-slate-100 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-white/[0.06] text-[11px] font-medium text-slate-600 dark:text-zinc-300 transition-colors"
+                >
+                  <span className="flex items-center gap-1.5">
+                    Check a lump-sum offer
+                    {calc.hasLumpSum && calc.lumpSumPctOfMv !== null && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-300 text-[10px] font-mono">
+                        {formatPct(calc.lumpSumPctOfMv)}
+                      </span>
+                    )}
+                  </span>
+                  {showLumpSum ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+
+                {showLumpSum && (
+                  <div className="mt-2 p-2.5 rounded-xl bg-slate-50/90 dark:bg-[#090d16]/80 border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                    <p className="text-[10px] text-slate-500 dark:text-zinc-400 leading-snug">
+                      Quoted one total price for the whole batch? Enter it below to see what % of MV you&apos;re getting.
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <div className="relative flex-1 min-w-0">
+                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400">
+                          $
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={lumpSumOfferInput}
+                          onChange={(e) => setLumpSumOfferInput(e.target.value.replace(/[^0-9.,]/g, ''))}
+                          placeholder="e.g. 16800000"
+                          className="w-full pl-6 pr-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0d121f] border border-slate-200 dark:border-white/[0.10] text-xs font-mono text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-600 tabular-nums focus:outline-none focus:border-teal-500/60"
+                        />
+                      </div>
+                      {lumpSumOfferInput && (
+                        <button
+                          type="button"
+                          onClick={() => setLumpSumOfferInput('')}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-200/60 dark:text-zinc-500 dark:hover:text-rose-400 dark:hover:bg-white/[0.06]"
+                          title="Clear offer"
+                          aria-label="Clear lump-sum offer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {calc.hasLumpSum && (
+                      calc.totalMv <= 0 ? (
+                        <p className="text-[10px] font-mono text-slate-400 dark:text-zinc-500">
+                          Select items with MV &gt; $0 to calculate %.
+                        </p>
+                      ) : (
+                        <div className="pt-1.5 border-t border-slate-200/60 dark:border-white/[0.06] space-y-1 text-[11px] font-mono">
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-500 dark:text-zinc-400">% of MV</span>
+                            <span
+                              className={`font-bold tabular-nums ${
+                                calc.lumpSumPctOfMv >= 100
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : calc.lumpSumPctOfMv >= 100 - marketFeePct
+                                    ? 'text-teal-600 dark:text-teal-400'
+                                    : 'text-amber-600 dark:text-amber-400'
+                              }`}
+                            >
+                              {formatPct(calc.lumpSumPctOfMv)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-500 dark:text-zinc-400">vs MV</span>
+                            <span className="text-slate-800 dark:text-zinc-200 tabular-nums">
+                              {calc.lumpSumVsMv >= 0 ? '+' : ''}{formatCurrency(calc.lumpSumVsMv)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-500 dark:text-zinc-400">vs Market ({marketFeePct}%)</span>
+                            <span
+                              className={`font-semibold tabular-nums ${
+                                calc.lumpSumVsMarket >= 0
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-sky-600 dark:text-sky-400'
+                              }`}
+                            >
+                              {calc.lumpSumVsMarket >= 0 ? '+' : ''}{formatCurrency(calc.lumpSumVsMarket)}
+                            </span>
+                          </div>
+                        </div>
+                      )
+                    )}
+                  </div>
+                )}
+              </div>
+
               {calc.hasExceededWarning && (
                 <p className="text-[10px] font-mono text-center text-amber-600 dark:text-amber-400">
                   Note: one or more selected quantities exceed your unlocked sellable quantity.
@@ -1216,7 +1512,7 @@ export function InventorySellPlanner() {
         </div>
       )}
 
-      {/* Mobile Floating Quick-Jump Pill to Sell Calculator */}
+      {/* Mobile Floating Quick-Jump Pill to Payout Calculator */}
       {calc.rows.length > 0 && (
         <div className="xl:hidden fixed bottom-4 left-4 right-4 z-30 flex justify-center pointer-events-none">
           <button
@@ -1226,10 +1522,15 @@ export function InventorySellPlanner() {
           >
             <Calculator className="w-4 h-4" />
             <span>
-              Sell Calc: {calc.rows.length} items · MV {formatCompactCurrency(calc.totalMv)}
+              Payouts: {calc.rows.length} items · MV {formatCompactCurrency(calc.totalMv)}
             </span>
           </button>
         </div>
+      )}
+
+      {/* Daily MV Price History Chart Modal */}
+      {chartItem && (
+        <ItemPriceHistoryModal item={chartItem} onClose={() => setChartItem(null)} />
       )}
     </div>
   );
