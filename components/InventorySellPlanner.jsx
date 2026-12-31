@@ -22,11 +22,23 @@ import {
   Filter,
   AlertCircle,
   LineChart,
+  Landmark,
+  Clock,
+  Pencil,
+  RotateCcw,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useTreasury } from './TreasuryProvider';
 import { ItemPriceHistoryModal } from './ItemPriceHistoryModal';
 import { formatCurrency, formatCompactCurrency, formatTornTimestamp } from '../lib/utils';
+import {
+  DEFAULT_SELL_ADVISOR_PREFS,
+  BANK_TERM_OPTIONS,
+  TARGET_ANCHOR_OPTIONS,
+  resolveSelectedTerm,
+  getTargetSourceLabel,
+  evaluateSellVsHold,
+} from '../lib/sellAdvisor';
 
 const TRADE_PCT_PRESETS = [95, 98, 100, 101];
 const MARKET_FEE_OPTIONS = [5, 15];
@@ -51,13 +63,23 @@ export function InventorySellPlanner() {
 
   // Filters & sorting
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'sellable' | 'locked'
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'sellable' | 'sell' | 'hold' | 'locked'
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [sortBy, setSortBy] = useState('total_desc'); // 'total_desc' | 'total_asc' | 'mv_desc' | 'qty_desc' | 'name_asc'
+  const [sortBy, setSortBy] = useState('total_desc'); // 'total_desc' | 'total_asc' | 'mv_desc' | 'qty_desc' | 'name_asc' | 'sell_adv_desc' | 'hold_adv_desc' | 'be_asc'
 
   // Inline lock editor state
   const [editingLockItemId, setEditingLockItemId] = useState(null);
   const [lockDraftQty, setLockDraftQty] = useState('');
+
+  // Inline target price / recovery weeks editor state
+  const [editingAdviceItemId, setEditingAdviceItemId] = useState(null);
+  const [draftTargetPrice, setDraftTargetPrice] = useState('');
+  const [draftRecoveryWeeks, setDraftRecoveryWeeks] = useState('');
+
+  // Sell vs Hold advisor settings (hydrated from backend user_inventory_settings.sell_advisor_prefs)
+  const [advisorPrefs, setAdvisorPrefs] = useState(DEFAULT_SELL_ADVISOR_PREFS);
+  const [defaultRecoveryInput, setDefaultRecoveryInput] = useState(String(DEFAULT_SELL_ADVISOR_PREFS.default_recovery_weeks));
+  const advisorPrefsRef = useRef(DEFAULT_SELL_ADVISOR_PREFS);
 
   // Payout calculator selection: { [item_id]: sellQty }
   const [selectedMap, setSelectedMap] = useState({});
@@ -93,6 +115,19 @@ export function InventorySellPlanner() {
           ? payload.settings.category_trade_pcts
           : {}
       );
+      if (payload.settings.sell_advisor_prefs && typeof payload.settings.sell_advisor_prefs === 'object') {
+        const nextAdvisor = {
+          ...DEFAULT_SELL_ADVISOR_PREFS,
+          ...payload.settings.sell_advisor_prefs,
+          item_overrides:
+            payload.settings.sell_advisor_prefs.item_overrides && typeof payload.settings.sell_advisor_prefs.item_overrides === 'object'
+              ? payload.settings.sell_advisor_prefs.item_overrides
+              : {},
+        };
+        advisorPrefsRef.current = nextAdvisor;
+        setAdvisorPrefs(nextAdvisor);
+        setDefaultRecoveryInput(String(nextAdvisor.default_recovery_weeks ?? 8));
+      }
     }
     // Prune or clamp selected quantities against updated sellable quantities
     if (Array.isArray(payload?.items)) {
@@ -218,19 +253,129 @@ export function InventorySellPlanner() {
   };
   const mvMeta = data?.mv_meta || {};
   const invMeta = data?.inventory_meta || {};
+  const bankContext = data?.bank_context || null;
+
+  const selectedBankTerm = useMemo(
+    () => resolveSelectedTerm(bankContext, advisorPrefs.bank_term),
+    [bankContext, advisorPrefs.bank_term]
+  );
+
+  const defaultTradePct = useMemo(() => {
+    const n = Number(defaultTradePctInput);
+    if (!Number.isFinite(n)) return 98;
+    return Math.min(200, Math.max(1, n));
+  }, [defaultTradePctInput]);
+
+  const updateAdvisorPrefs = (patch, immediate = true) => {
+    const next = {
+      ...advisorPrefsRef.current,
+      ...patch,
+      item_overrides: patch.item_overrides !== undefined
+        ? patch.item_overrides
+        : (advisorPrefsRef.current.item_overrides || {}),
+    };
+    advisorPrefsRef.current = next;
+    setAdvisorPrefs(next);
+    persistSettings({ sell_advisor_prefs: next }, immediate);
+  };
+
+  const handleDefaultRecoveryChange = (rawVal) => {
+    setDefaultRecoveryInput(rawVal);
+    const num = Number(rawVal);
+    if (Number.isFinite(num) && num > 0 && num <= 104) {
+      updateAdvisorPrefs({ default_recovery_weeks: Math.round(num * 10) / 10 }, false);
+    }
+  };
+
+  const openAdviceEditor = (item, advice) => {
+    if (item.sellable_qty <= 0 || item.market_value <= 0) return;
+    const ov = advisorPrefs.item_overrides?.[String(item.item_id)] || {};
+    setEditingAdviceItemId(item.item_id);
+    setDraftTargetPrice(ov.target_price ? String(ov.target_price) : String(advice?.target_mv || item.market_value || ''));
+    setDraftRecoveryWeeks(ov.recovery_weeks ? String(ov.recovery_weeks) : String(advice?.recovery_weeks || advisorPrefs.default_recovery_weeks || 8));
+  };
+
+  const cancelAdviceEditor = () => {
+    setEditingAdviceItemId(null);
+    setDraftTargetPrice('');
+    setDraftRecoveryWeeks('');
+  };
+
+  const saveAdviceOverride = (itemId) => {
+    const nextOverrides = { ...(advisorPrefsRef.current.item_overrides || {}) };
+    const entry = {};
+
+    const cleanTp = draftTargetPrice.replace(/,/g, '').trim();
+    if (cleanTp !== '') {
+      const tp = Number(cleanTp);
+      if (Number.isFinite(tp) && tp > 0) {
+        entry.target_price = Math.round(tp);
+      }
+    }
+
+    const cleanRw = draftRecoveryWeeks.trim();
+    if (cleanRw !== '') {
+      const rw = Number(cleanRw);
+      if (Number.isFinite(rw) && rw > 0) {
+        entry.recovery_weeks = Math.min(104, Math.max(0.5, Math.round(rw * 10) / 10));
+      }
+    }
+
+    if (Object.keys(entry).length > 0) {
+      nextOverrides[String(itemId)] = entry;
+    } else {
+      delete nextOverrides[String(itemId)];
+    }
+
+    updateAdvisorPrefs({ item_overrides: nextOverrides }, true);
+    cancelAdviceEditor();
+  };
+
+  const clearAdviceOverride = (itemId) => {
+    const nextOverrides = { ...(advisorPrefsRef.current.item_overrides || {}) };
+    delete nextOverrides[String(itemId)];
+    updateAdvisorPrefs({ item_overrides: nextOverrides }, true);
+    cancelAdviceEditor();
+  };
+
+  const evaluatedItems = useMemo(() => {
+    return items.map((item) => ({
+      ...item,
+      sell_advice: evaluateSellVsHold({
+        item,
+        bankContext,
+        prefs: advisorPrefs,
+        defaultTradePct,
+        marketFeePct,
+        categoryTradePcts: categoryOverrides,
+      }),
+    }));
+  }, [items, bankContext, advisorPrefs, defaultTradePct, marketFeePct, categoryOverrides]);
+
+  const verdictCounts = useMemo(() => {
+    let sell = 0;
+    let hold = 0;
+    for (const it of evaluatedItems) {
+      if (it.sell_advice?.verdict === 'sell') sell++;
+      else if (it.sell_advice?.verdict === 'hold') hold++;
+    }
+    return { sell, hold };
+  }, [evaluatedItems]);
 
   const itemsById = useMemo(() => {
     const map = new Map();
-    for (const it of items) map.set(it.item_id, it);
+    for (const it of evaluatedItems) map.set(it.item_id, it);
     return map;
-  }, [items]);
+  }, [evaluatedItems]);
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = items.filter((item) => {
+    const list = evaluatedItems.filter((item) => {
       if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
       if (statusFilter === 'sellable' && item.sellable_qty <= 0) return false;
       if (statusFilter === 'locked' && item.effective_locked_qty <= 0) return false;
+      if (statusFilter === 'sell' && item.sell_advice?.verdict !== 'sell') return false;
+      if (statusFilter === 'hold' && item.sell_advice?.verdict !== 'hold') return false;
       if (q) {
         const matchName = item.name.toLowerCase().includes(q);
         const matchCat = item.category.toLowerCase().includes(q);
@@ -249,13 +394,35 @@ export function InventorySellPlanner() {
           return b.held_qty - a.held_qty || a.name.localeCompare(b.name);
         case 'name_asc':
           return a.name.localeCompare(b.name);
+        case 'sell_adv_desc': {
+          const aNa = a.sell_advice?.verdict === 'na' ? 1 : 0;
+          const bNa = b.sell_advice?.verdict === 'na' ? 1 : 0;
+          if (aNa !== bNa) return aNa - bNa;
+          return (b.sell_advice?.sell_advantage_total ?? 0) - (a.sell_advice?.sell_advantage_total ?? 0) || b.total_value - a.total_value;
+        }
+        case 'hold_adv_desc': {
+          const aNa = a.sell_advice?.verdict === 'na' ? 1 : 0;
+          const bNa = b.sell_advice?.verdict === 'na' ? 1 : 0;
+          if (aNa !== bNa) return aNa - bNa;
+          return (b.sell_advice?.hold_advantage_total ?? 0) - (a.sell_advice?.hold_advantage_total ?? 0) || b.total_value - a.total_value;
+        }
+        case 'be_asc': {
+          const aBe = a.sell_advice?.verdict === 'na' || a.sell_advice?.break_even_weeks === null
+            ? Number.POSITIVE_INFINITY
+            : a.sell_advice.break_even_weeks;
+          const bBe = b.sell_advice?.verdict === 'na' || b.sell_advice?.break_even_weeks === null
+            ? Number.POSITIVE_INFINITY
+            : b.sell_advice.break_even_weeks;
+          if (aBe !== bBe) return aBe - bBe;
+          return b.total_value - a.total_value;
+        }
         case 'total_desc':
         default:
           return b.total_value - a.total_value || a.name.localeCompare(b.name);
       }
     });
     return list;
-  }, [items, categoryFilter, statusFilter, searchQuery, sortBy]);
+  }, [evaluatedItems, categoryFilter, statusFilter, searchQuery, sortBy]);
 
   const filteredSellableItems = useMemo(
     () => filteredItems.filter((it) => it.sellable_qty > 0),
@@ -369,12 +536,6 @@ export function InventorySellPlanner() {
     setCategoryOverrides(next);
     persistSettings({ category_trade_pcts: next }, true);
   };
-
-  const defaultTradePct = useMemo(() => {
-    const n = Number(defaultTradePctInput);
-    if (!Number.isFinite(n)) return 98;
-    return Math.min(200, Math.max(1, n));
-  }, [defaultTradePctInput]);
 
   // Compute Payout Calculator breakdown
   const calc = useMemo(() => {
@@ -635,25 +796,204 @@ export function InventorySellPlanner() {
         </div>
       ) : (
         /* Main Two-Zone Workspace: Left Inventory Table + Right Sticky Sell Calculator */
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
+        <div className="space-y-4 sm:space-y-5">
+          {/* Bank Rollover & Sell-vs-Hold Verdict Rules Strip */}
+          {bankContext && (
+            <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 border-slate-200/80 dark:border-white/[0.08] space-y-3">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-200 dark:border-sky-500/30 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
+                      <Landmark className="w-3.5 h-3.5" />
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                        Bank Balance / Cap
+                      </div>
+                      <div className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
+                        {formatCompactCurrency(bankContext.current_balance)}
+                        <span className="text-slate-400 dark:text-zinc-500 font-normal">
+                          {' '}/ {formatCompactCurrency(bankContext.bank_cap)}
+                        </span>
+                        {bankContext.bank_cap >= 3000000000 && (
+                          <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                            10★ Oil Rig
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                      <Clock className="w-3.5 h-3.5" />
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                        Next Maturity (D)
+                      </div>
+                      <div className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
+                        {bankContext.has_active_investment && bankContext.days_until_maturity > 0 ? (
+                          <>
+                            {bankContext.days_until_maturity.toFixed(1)}d ({bankContext.weeks_until_maturity.toFixed(2)}w)
+                            {bankContext.maturity_timestamp && (
+                              <span className="ml-1.5 text-[10px] text-slate-500 dark:text-zinc-400 font-normal">
+                                {formatTornTimestamp(bankContext.maturity_timestamp).tct.slice(0, 16)} TCT
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-emerald-600 dark:text-emerald-400">Ready now (0w)</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                      Reinvest Rate (r)
+                    </div>
+                    <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      {(selectedBankTerm.weekly_rate_pct || 0).toFixed(3)}%/wk
+                      <span className="ml-1.5 text-[10px] text-slate-500 dark:text-zinc-400 font-normal">
+                        {selectedBankTerm.key} · {(selectedBankTerm.effective_apr_pct || 0).toFixed(1)}% APR
+                        {bankContext.bank_merits > 0 ? ` · ${bankContext.bank_merits}m` : ''}
+                        {bankContext.has_tci_stock ? ' · TCI' : ''}
+                      </span>
+                    </div>
+                  </div>
+
+                  {bankContext.is_at_bank_cap && (
+                    <span className="px-2 py-1 rounded-lg text-[10px] font-mono font-semibold bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/35">
+                      At bank cap — new deposits earn 0%
+                    </span>
+                  )}
+                </div>
+
+                <div className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 bg-slate-100/80 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] px-2.5 py-1.5 rounded-xl shrink-0">
+                  Sell if <span className="text-slate-800 dark:text-zinc-200 font-semibold">T &gt; D</span> and{' '}
+                  <span className="text-slate-800 dark:text-zinc-200 font-semibold">Now × (1 + r×(T−D)) &gt; Target</span>
+                </div>
+              </div>
+
+              {/* Compact Advisor Controls */}
+              <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.06] flex flex-wrap items-center gap-x-4 gap-y-2.5 text-xs">
+                <div className="flex items-center gap-2">
+                  <label className="text-[11px] font-mono text-slate-500 dark:text-zinc-400 whitespace-nowrap">
+                    Bank term
+                  </label>
+                  <select
+                    value={advisorPrefs.bank_term || 'auto'}
+                    onChange={(e) => updateAdvisorPrefs({ bank_term: e.target.value }, true)}
+                    className="px-2.5 py-1 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.10] text-[11px] font-mono text-slate-800 dark:text-zinc-200 focus:outline-none focus:border-teal-500/60"
+                  >
+                    {BANK_TERM_OPTIONS.map((opt) => {
+                      const t = opt.key === 'auto'
+                        ? resolveSelectedTerm(bankContext, 'auto')
+                        : bankContext.terms?.[opt.key];
+                      const rateText = t?.weekly_rate_pct ? ` (${t.weekly_rate_pct.toFixed(2)}%/wk)` : '';
+                      return (
+                        <option key={opt.key} value={opt.key}>
+                          {opt.key === 'auto' ? `Auto (${t?.key || '1w'})${rateText}` : `${opt.label}${rateText}`}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label className="text-[11px] font-mono text-slate-500 dark:text-zinc-400 whitespace-nowrap">
+                    Target baseline
+                  </label>
+                  <select
+                    value={advisorPrefs.target_anchor || '30d_median'}
+                    onChange={(e) => updateAdvisorPrefs({ target_anchor: e.target.value }, true)}
+                    className="px-2.5 py-1 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.10] text-[11px] font-mono text-slate-800 dark:text-zinc-200 focus:outline-none focus:border-teal-500/60"
+                  >
+                    {TARGET_ANCHOR_OPTIONS.map((opt) => (
+                      <option key={opt.key} value={opt.key}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label className="text-[11px] font-mono text-slate-500 dark:text-zinc-400 whitespace-nowrap">
+                    Default recovery (T)
+                  </label>
+                  <div className="relative w-20">
+                    <input
+                      type="number"
+                      min={0.5}
+                      max={104}
+                      step="0.5"
+                      value={defaultRecoveryInput}
+                      onChange={(e) => handleDefaultRecoveryChange(e.target.value)}
+                      className="w-full pl-2 pr-6 py-1 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.10] text-[11px] font-mono font-semibold text-right text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-teal-500/60"
+                    />
+                    <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">
+                      w
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-400">Net via</span>
+                  <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#090d16] border border-slate-200 dark:border-white/[0.08]">
+                    {[
+                      { key: 'trade', label: `Trade` },
+                      { key: 'market', label: `Mkt -${marketFeePct}%` },
+                    ].map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => updateAdvisorPrefs({ sell_channel: opt.key }, true)}
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-semibold transition-all ${
+                          advisorPrefs.sell_channel === opt.key
+                            ? 'bg-white dark:bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-slate-200 dark:border-teal-500/35 shadow-sm'
+                            : 'text-slate-500 dark:text-zinc-400 border border-transparent hover:text-slate-800 dark:hover:text-zinc-200'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {mvMeta.earliest_history_date && (
+                  <span className="ml-auto text-[10px] font-mono text-slate-400 dark:text-zinc-500">
+                    Price history starts {mvMeta.earliest_history_date}
+                    {bankContext.active_interest_rate_pct ? ` · Active locked: ${bankContext.active_interest_rate_pct}%/${bankContext.active_term_days}d` : ''}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
           {/* LEFT: Held Inventory Table */}
           <div className="xl:col-span-8 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-xl border-slate-200/80 dark:border-white/[0.08] min-w-0">
             {/* Filter Toolbar */}
             <div className="flex flex-col gap-3 pb-4 border-b border-slate-200/80 dark:border-white/[0.07]">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono self-start">
+                <div className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono self-start">
                   {[
                     { key: 'all', label: `All (${summary.total_unique})` },
                     { key: 'sellable', label: `Sellable (${summary.sellable_unique})` },
+                    { key: 'sell', label: `Sell (${verdictCounts.sell})` },
+                    { key: 'hold', label: `Hold (${verdictCounts.hold})` },
                     { key: 'locked', label: `Locked (${summary.locked_unique})` },
                   ].map((tab) => (
                     <button
                       key={tab.key}
                       type="button"
                       onClick={() => setStatusFilter(tab.key)}
-                      className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
+                      className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
                         statusFilter === tab.key
-                          ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-500/30 shadow-sm'
+                          ? tab.key === 'hold'
+                            ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold border border-amber-200 dark:border-amber-500/30 shadow-sm'
+                            : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-500/30 shadow-sm'
                           : 'text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
                       }`}
                     >
@@ -711,6 +1051,9 @@ export function InventorySellPlanner() {
                   >
                     <option value="total_desc">Value: High → Low</option>
                     <option value="total_asc">Value: Low → High</option>
+                    <option value="sell_adv_desc">Sell Edge: High → Low</option>
+                    <option value="hold_adv_desc">Hold Edge: High → Low</option>
+                    <option value="be_asc">Break-Even: Shortest First</option>
                     <option value="mv_desc">Unit MV: High → Low</option>
                     <option value="qty_desc">Qty Held: High → Low</option>
                     <option value="name_asc">Name: A → Z</option>
@@ -721,7 +1064,7 @@ export function InventorySellPlanner() {
 
             {/* Table */}
             <div className="overflow-x-auto mt-3 -mx-2 px-2">
-              <table className="w-full min-w-[660px] text-left border-collapse">
+              <table className="w-full min-w-[880px] text-left border-collapse">
                 <thead>
                   <tr className="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-zinc-500 border-b border-slate-200/80 dark:border-white/[0.06]">
                     <th className="py-2.5 pl-2 pr-2 w-10 text-center">Sell</th>
@@ -742,13 +1085,15 @@ export function InventorySellPlanner() {
                         </span>
                       </button>
                     </th>
+                    <th className="py-2.5 px-2 text-right">Target / T</th>
+                    <th className="py-2.5 px-2 text-center">Verdict</th>
                     <th className="py-2.5 pl-2 pr-2 text-right">Total Value</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/60 dark:divide-white/[0.04] text-xs">
                   {filteredItems.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-10 text-center text-xs font-mono text-slate-400 dark:text-zinc-500">
+                      <td colSpan={9} className="py-10 text-center text-xs font-mono text-slate-400 dark:text-zinc-500">
                         No inventory items match the current filters.
                       </td>
                     </tr>
@@ -756,6 +1101,9 @@ export function InventorySellPlanner() {
                     filteredItems.map((item) => {
                       const isSelected = selectedMap[item.item_id] !== undefined;
                       const isEditingLock = editingLockItemId === item.item_id;
+                      const isEditingAdvice = editingAdviceItemId === item.item_id;
+                      const advice = item.sell_advice;
+                      const hasOverride = Boolean(advisorPrefs.item_overrides?.[String(item.item_id)]);
                       const isZeroMv = item.market_value === 0;
                       const partiallyLocked = item.is_tradeable && item.effective_locked_qty > 0 && item.sellable_qty > 0;
 
@@ -970,6 +1318,186 @@ export function InventorySellPlanner() {
                                   </button>
                                 );
                               })()
+                            )}
+                          </td>
+
+                          {/* Target Price / Recovery Weeks (T) inline editor */}
+                          <td className="py-2.5 px-2 text-right font-mono tabular-nums align-middle">
+                            {!item.is_tradeable || item.sellable_qty <= 0 || isZeroMv ? (
+                              <span className="text-slate-300 dark:text-zinc-700">—</span>
+                            ) : isEditingAdvice ? (
+                              <div className="inline-flex flex-col items-end gap-1 p-1.5 rounded-xl bg-white dark:bg-[#090d16] border border-teal-300 dark:border-teal-500/45 shadow-lg min-w-[168px]">
+                                <div className="flex items-center gap-1 w-full">
+                                  <span className="text-[9px] text-slate-400">$</span>
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    value={draftTargetPrice}
+                                    onChange={(e) => setDraftTargetPrice(e.target.value.replace(/[^0-9]/g, ''))}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') saveAdviceOverride(item.item_id);
+                                      if (e.key === 'Escape') cancelAdviceEditor();
+                                    }}
+                                    autoFocus
+                                    placeholder="Target MV"
+                                    className="w-full px-1.5 py-0.5 rounded bg-slate-50 dark:bg-[#0d121f] border border-slate-200 dark:border-white/[0.10] text-[11px] font-mono text-right text-slate-900 dark:text-white focus:outline-none focus:border-teal-500"
+                                  />
+                                </div>
+                                <div className="flex flex-wrap justify-end gap-1 w-full">
+                                  {item.mv_30d_median > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setDraftTargetPrice(String(item.mv_30d_median))}
+                                      className="px-1 py-0.5 rounded text-[9px] bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-600 dark:text-zinc-300"
+                                      title={`30D Median: ${formatCurrency(item.mv_30d_median)}`}
+                                    >
+                                      Med {formatCompactCurrency(item.mv_30d_median)}
+                                    </button>
+                                  )}
+                                  {item.mv_pre_dip_median > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setDraftTargetPrice(String(item.mv_pre_dip_median))}
+                                      className="px-1 py-0.5 rounded text-[9px] bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-600 dark:text-zinc-300"
+                                      title={`Pre-Dip (15–30d median): ${formatCurrency(item.mv_pre_dip_median)}`}
+                                    >
+                                      Pre {formatCompactCurrency(item.mv_pre_dip_median)}
+                                    </button>
+                                  )}
+                                  {item.mv_30d_high > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setDraftTargetPrice(String(item.mv_30d_high))}
+                                      className="px-1 py-0.5 rounded text-[9px] bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-600 dark:text-zinc-300"
+                                      title={`30D High (${item.mv_30d_high_date || ''}): ${formatCurrency(item.mv_30d_high)}`}
+                                    >
+                                      Hi {formatCompactCurrency(item.mv_30d_high)}
+                                    </button>
+                                  )}
+                                </div>
+                                <div className="flex items-center justify-between gap-1 w-full">
+                                  <div className="flex items-center gap-1">
+                                    <span className="text-[9px] text-slate-400">T</span>
+                                    <input
+                                      type="number"
+                                      min={0.5}
+                                      max={104}
+                                      step="0.5"
+                                      value={draftRecoveryWeeks}
+                                      onChange={(e) => setDraftRecoveryWeeks(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') saveAdviceOverride(item.item_id);
+                                        if (e.key === 'Escape') cancelAdviceEditor();
+                                      }}
+                                      className="w-12 px-1 py-0.5 rounded bg-slate-50 dark:bg-[#0d121f] border border-slate-200 dark:border-white/[0.10] text-[11px] font-mono text-right text-slate-900 dark:text-white focus:outline-none focus:border-teal-500"
+                                    />
+                                    <span className="text-[9px] text-slate-400">w</span>
+                                  </div>
+                                  <div className="flex items-center gap-0.5">
+                                    {hasOverride && (
+                                      <button
+                                        type="button"
+                                        onClick={() => clearAdviceOverride(item.item_id)}
+                                        className="p-0.5 rounded text-slate-400 hover:text-amber-600 dark:hover:text-amber-400"
+                                        title="Reset to defaults"
+                                      >
+                                        <RotateCcw className="w-3 h-3" />
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => saveAdviceOverride(item.item_id)}
+                                      className="p-0.5 rounded text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20"
+                                      title="Save target & recovery weeks"
+                                    >
+                                      <Check className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={cancelAdviceEditor}
+                                      className="p-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200"
+                                      title="Cancel"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openAdviceEditor(item, advice)}
+                                className="group/tgt inline-flex flex-col items-end hover:text-teal-600 dark:hover:text-teal-400 transition-colors cursor-pointer"
+                                title={`Click to edit target price & recovery weeks (30D High: ${item.mv_30d_high ? formatCurrency(item.mv_30d_high) : 'N/A'}, 30D Med: ${item.mv_30d_median ? formatCurrency(item.mv_30d_median) : 'N/A'}, ${item.mv_history_days || 0}d tracked)`}
+                              >
+                                <span className="inline-flex items-center gap-1 text-slate-800 dark:text-zinc-200">
+                                  <Pencil className="w-2.5 h-2.5 text-slate-300 dark:text-zinc-600 opacity-0 group-hover/tgt:opacity-100 transition-opacity" />
+                                  {formatCompactCurrency(advice.target_mv)}
+                                </span>
+                                <span className="text-[10px] text-slate-400 dark:text-zinc-500 leading-tight whitespace-nowrap">
+                                  <span className={advice.target_source === 'custom' ? 'text-teal-600 dark:text-teal-400 font-semibold' : ''}>
+                                    {getTargetSourceLabel(advice.target_source)}
+                                  </span>
+                                  {' · '}
+                                  <span className={advice.recovery_source === 'custom' ? 'text-teal-600 dark:text-teal-400 font-semibold' : ''}>
+                                    {advice.recovery_weeks}w
+                                  </span>
+                                </span>
+                              </button>
+                            )}
+                          </td>
+
+                          {/* Sell / Hold Verdict */}
+                          <td className="py-2.5 px-2 text-center font-mono align-middle">
+                            {!advice || advice.verdict === 'na' ? (
+                              <span className="text-slate-300 dark:text-zinc-700">—</span>
+                            ) : (
+                              <div
+                                className="inline-flex flex-col items-center gap-0.5"
+                                title={[
+                                  `${advice.reason} (${advice.net_channel === 'market' ? `Market -${marketFeePct}%` : `Trade ${formatPct(advice.applied_channel_pct)}`})`,
+                                  `Now net: ${formatCurrency(advice.net_now_total)}`,
+                                  `Bank at ${advice.recovery_weeks}w (D=${advice.maturity_weeks.toFixed(2)}w, r=${advice.weekly_rate_pct.toFixed(3)}%/wk): ${formatCurrency(advice.bank_value_total)}`,
+                                  `Target net: ${formatCurrency(advice.net_target_total)}`,
+                                  advice.break_even_weeks !== null ? `Break-even: ${advice.break_even_weeks}w` : 'Break-even: N/A (bank capped or 0% rate)',
+                                  advice.limited_history ? `Limited history (${item.mv_history_days || 0}d)` : '',
+                                ].filter(Boolean).join('\n')}
+                              >
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide border ${
+                                    advice.verdict === 'sell'
+                                      ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/35'
+                                      : 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/35'
+                                  }`}
+                                >
+                                  {advice.verdict === 'sell' ? 'Sell' : 'Hold'}
+                                </span>
+                                <span
+                                  className={`text-[10px] tabular-nums leading-tight whitespace-nowrap ${
+                                    advice.verdict === 'sell'
+                                      ? 'text-emerald-600 dark:text-emerald-400'
+                                      : 'text-amber-600 dark:text-amber-400'
+                                  }`}
+                                >
+                                  {advice.verdict === 'sell'
+                                    ? `+${formatCompactCurrency(Math.max(0, advice.sell_advantage_total))}`
+                                    : `+${formatCompactCurrency(Math.max(0, advice.hold_advantage_total))}`}
+                                </span>
+                                <span className="text-[9px] text-slate-400 dark:text-zinc-500 leading-none whitespace-nowrap">
+                                  {advice.reason_code === 'before_maturity'
+                                    ? 'T ≤ D'
+                                    : advice.reason_code === 'at_bank_cap'
+                                      ? 'Bank cap'
+                                      : advice.reason_code === 'above_target'
+                                        ? '≥ Target'
+                                        : advice.reason_code === 'at_target'
+                                          ? 'At target'
+                                          : advice.break_even_weeks !== null
+                                            ? `BE ${advice.break_even_weeks}w`
+                                            : advice.reason}
+                                  {advice.limited_history ? ' · low hist' : ''}
+                                </span>
+                              </div>
                             )}
                           </td>
 
@@ -1508,6 +2036,7 @@ export function InventorySellPlanner() {
                 </p>
               )}
             </div>
+          </div>
           </div>
         </div>
       )}
