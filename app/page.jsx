@@ -5,6 +5,7 @@ import { useTreasury } from '../components/TreasuryProvider';
 import { NetWorthCard } from '../components/NetWorthCard';
 import { TodaySalesChart } from '../components/TodaySalesChart';
 import { WeeklyEarningsChart } from '../components/WeeklyEarningsChart';
+import { MonthlyEarningsChart } from '../components/MonthlyEarningsChart';
 
 export default function DashboardPage() {
   const {
@@ -30,6 +31,8 @@ export default function DashboardPage() {
         <TodaySalesChart data={dashboardAnalytics?.today_sales} />
         <WeeklyEarningsChart data={dashboardAnalytics?.last_7_days} />
       </div>
+
+      <MonthlyEarningsChart data={dashboardAnalytics?.last_30_days} />
     </div>
   );
 }
