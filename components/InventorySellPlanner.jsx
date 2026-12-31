@@ -52,6 +52,7 @@ export function InventorySellPlanner() {
   // Filters & sorting
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'sellable' | 'locked'
+  const [sellableOnly, setSellableOnly] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [sortBy, setSortBy] = useState('total_desc'); // 'total_desc' | 'total_asc' | 'mv_desc' | 'qty_desc' | 'name_asc'
 
@@ -225,12 +226,50 @@ export function InventorySellPlanner() {
     return map;
   }, [items]);
 
+  const visibleCategories = useMemo(() => {
+    if (!sellableOnly) return categories;
+    const map = new Map();
+    for (const item of items) {
+      if (item.sellable_qty <= 0) continue;
+      const prev = map.get(item.category) || {
+        category: item.category,
+        count: 0,
+        held_qty: 0,
+        total_value: 0,
+        liquidatable_value: 0,
+        locked_value: 0,
+      };
+      prev.count += 1;
+      prev.held_qty += item.sellable_qty;
+      prev.total_value += item.total_value;
+      prev.liquidatable_value += item.liquidatable_value;
+      prev.locked_value += item.locked_value;
+      map.set(item.category, prev);
+    }
+    return Array.from(map.values()).sort(
+      (a, b) => b.liquidatable_value - a.liquidatable_value || a.category.localeCompare(b.category)
+    );
+  }, [sellableOnly, categories, items]);
+
+  const handleToggleSellableOnly = () => {
+    const next = !sellableOnly;
+    setSellableOnly(next);
+    if (next) {
+      if (statusFilter === 'locked') setStatusFilter('all');
+      if (categoryFilter !== 'all') {
+        const hasSellableInCat = items.some((it) => it.category === categoryFilter && it.sellable_qty > 0);
+        if (!hasSellableInCat) setCategoryFilter('all');
+      }
+    }
+  };
+
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = items.filter((item) => {
+      if (sellableOnly && item.sellable_qty <= 0) return false;
       if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
-      if (statusFilter === 'sellable' && item.sellable_qty <= 0) return false;
-      if (statusFilter === 'locked' && item.effective_locked_qty <= 0) return false;
+      if (!sellableOnly && statusFilter === 'sellable' && item.sellable_qty <= 0) return false;
+      if (!sellableOnly && statusFilter === 'locked' && item.effective_locked_qty <= 0) return false;
       if (q) {
         const matchName = item.name.toLowerCase().includes(q);
         const matchCat = item.category.toLowerCase().includes(q);
@@ -240,29 +279,33 @@ export function InventorySellPlanner() {
     });
 
     list.sort((a, b) => {
+      const aVal = sellableOnly ? a.liquidatable_value : a.total_value;
+      const bVal = sellableOnly ? b.liquidatable_value : b.total_value;
+      const aQty = sellableOnly ? a.sellable_qty : a.held_qty;
+      const bQty = sellableOnly ? b.sellable_qty : b.held_qty;
       switch (sortBy) {
         case 'total_asc':
-          return a.total_value - b.total_value || a.name.localeCompare(b.name);
+          return aVal - bVal || a.name.localeCompare(b.name);
         case 'mv_desc':
           return b.market_value - a.market_value || a.name.localeCompare(b.name);
         case 'qty_desc':
-          return b.held_qty - a.held_qty || a.name.localeCompare(b.name);
+          return bQty - aQty || a.name.localeCompare(b.name);
         case 'name_asc':
           return a.name.localeCompare(b.name);
         case 'total_desc':
         default:
-          return b.total_value - a.total_value || a.name.localeCompare(b.name);
+          return bVal - aVal || a.name.localeCompare(b.name);
       }
     });
     return list;
-  }, [items, categoryFilter, statusFilter, searchQuery, sortBy]);
+  }, [items, sellableOnly, categoryFilter, statusFilter, searchQuery, sortBy]);
 
   const filteredSellableItems = useMemo(
     () => filteredItems.filter((it) => it.sellable_qty > 0),
     [filteredItems]
   );
 
-  const isFiltered = Boolean(searchQuery.trim() || categoryFilter !== 'all' || statusFilter !== 'all');
+  const isFiltered = Boolean(searchQuery.trim() || categoryFilter !== 'all' || (!sellableOnly && statusFilter !== 'all'));
 
   const toggleSelectItem = (item) => {
     if (item.sellable_qty <= 0) return;
@@ -550,7 +593,11 @@ export function InventorySellPlanner() {
 
       {/* 3 Summary Cards: Total / Liquidatable / Locked */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        <div className="glass-panel rounded-2xl p-4 sm:p-5 border-slate-200/80 dark:border-white/[0.08]">
+        <div
+          className={`glass-panel rounded-2xl p-4 sm:p-5 border-slate-200/80 dark:border-white/[0.08] transition-opacity ${
+            sellableOnly ? 'opacity-45' : ''
+          }`}
+        >
           <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400">
             <span className="flex items-center gap-1.5">
               <Package className="w-3.5 h-3.5 text-slate-400" />
@@ -566,7 +613,13 @@ export function InventorySellPlanner() {
           </p>
         </div>
 
-        <div className="glass-panel rounded-2xl p-4 sm:p-5 border-emerald-200/90 dark:border-emerald-500/25 relative overflow-hidden">
+        <div
+          className={`glass-panel rounded-2xl p-4 sm:p-5 relative overflow-hidden transition-all ${
+            sellableOnly
+              ? 'border-emerald-400 dark:border-emerald-400/60 ring-2 ring-emerald-500/20 shadow-lg shadow-emerald-500/10'
+              : 'border-emerald-200/90 dark:border-emerald-500/25'
+          }`}
+        >
           <div className="absolute -bottom-8 -right-8 w-28 h-28 bg-emerald-500/[0.08] rounded-full blur-2xl pointer-events-none" />
           <div className="relative flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
             <span className="flex items-center gap-1.5">
@@ -585,7 +638,11 @@ export function InventorySellPlanner() {
           </p>
         </div>
 
-        <div className="glass-panel rounded-2xl p-4 sm:p-5 border-amber-200/90 dark:border-amber-500/25 relative overflow-hidden">
+        <div
+          className={`glass-panel rounded-2xl p-4 sm:p-5 border-amber-200/90 dark:border-amber-500/25 relative overflow-hidden transition-opacity ${
+            sellableOnly ? 'opacity-45' : ''
+          }`}
+        >
           <div className="absolute -bottom-8 -right-8 w-28 h-28 bg-amber-500/[0.08] rounded-full blur-2xl pointer-events-none" />
           <div className="relative flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-amber-700 dark:text-amber-400">
             <span className="flex items-center gap-1.5">
@@ -641,25 +698,59 @@ export function InventorySellPlanner() {
             {/* Filter Toolbar */}
             <div className="flex flex-col gap-3 pb-4 border-b border-slate-200/80 dark:border-white/[0.07]">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono self-start">
-                  {[
-                    { key: 'all', label: `All (${summary.total_unique})` },
-                    { key: 'sellable', label: `Sellable (${summary.sellable_unique})` },
-                    { key: 'locked', label: `Locked (${summary.locked_unique})` },
-                  ].map((tab) => (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      onClick={() => setStatusFilter(tab.key)}
-                      className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
-                        statusFilter === tab.key
-                          ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-500/30 shadow-sm'
-                          : 'text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
+                <div className="flex flex-wrap items-center gap-2 self-start">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={sellableOnly}
+                    onClick={handleToggleSellableOnly}
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold border transition-all cursor-pointer whitespace-nowrap ${
+                      sellableOnly
+                        ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm shadow-emerald-600/25'
+                        : 'bg-slate-100 dark:bg-[#090d16]/90 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-white/[0.10] hover:border-emerald-400/60 dark:hover:border-emerald-500/40'
+                    }`}
+                    title="Toggle to view only sellable items, categories, quantities, and values"
+                  >
+                    <span
+                      className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                        sellableOnly ? 'bg-white/30' : 'bg-slate-300 dark:bg-white/[0.14]'
                       }`}
                     >
-                      {tab.label}
-                    </button>
-                  ))}
+                      <span
+                        className={`inline-block h-3 w-3 rounded-full bg-white shadow transition-transform ${
+                          sellableOnly ? 'translate-x-3.5' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </span>
+                    <span>Sellable Only</span>
+                  </button>
+
+                  {sellableOnly ? (
+                    <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/25 px-2.5 py-1 rounded-xl whitespace-nowrap">
+                      {summary.sellable_unique} items · {formatCompactCurrency(summary.liquidatable_value)}
+                    </span>
+                  ) : (
+                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] p-1 rounded-xl text-xs font-mono">
+                      {[
+                        { key: 'all', label: `All (${summary.total_unique})` },
+                        { key: 'sellable', label: `Sellable (${summary.sellable_unique})` },
+                        { key: 'locked', label: `Locked (${summary.locked_unique})` },
+                      ].map((tab) => (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          onClick={() => setStatusFilter(tab.key)}
+                          className={`px-3 py-1 rounded-lg transition-all whitespace-nowrap ${
+                            statusFilter === tab.key
+                              ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-500/30 shadow-sm'
+                              : 'text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <button
@@ -694,10 +785,14 @@ export function InventorySellPlanner() {
                     onChange={(e) => setCategoryFilter(e.target.value)}
                     className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] text-base sm:text-xs font-mono text-slate-800 dark:text-zinc-200 focus:outline-none focus:border-emerald-500/50"
                   >
-                    <option value="all">All Categories ({items.length})</option>
-                    {categories.map((cat) => (
+                    <option value="all">
+                      {sellableOnly
+                        ? `All Sellable (${summary.sellable_unique}) — ${formatCompactCurrency(summary.liquidatable_value)}`
+                        : `All Categories (${items.length})`}
+                    </option>
+                    {visibleCategories.map((cat) => (
                       <option key={cat.category} value={cat.category}>
-                        {cat.category} ({cat.count}) — {formatCompactCurrency(cat.total_value)}
+                        {cat.category} ({cat.count}) — {formatCompactCurrency(sellableOnly ? cat.liquidatable_value : cat.total_value)}
                       </option>
                     ))}
                   </select>
@@ -709,10 +804,10 @@ export function InventorySellPlanner() {
                     onChange={(e) => setSortBy(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-[#090d16]/90 border border-slate-200 dark:border-white/[0.08] text-base sm:text-xs font-mono text-slate-800 dark:text-zinc-200 focus:outline-none focus:border-emerald-500/50"
                   >
-                    <option value="total_desc">Value: High → Low</option>
-                    <option value="total_asc">Value: Low → High</option>
+                    <option value="total_desc">{sellableOnly ? 'Sellable Val: High → Low' : 'Value: High → Low'}</option>
+                    <option value="total_asc">{sellableOnly ? 'Sellable Val: Low → High' : 'Value: Low → High'}</option>
                     <option value="mv_desc">Unit MV: High → Low</option>
-                    <option value="qty_desc">Qty Held: High → Low</option>
+                    <option value="qty_desc">{sellableOnly ? 'Qty Sellable: High → Low' : 'Qty Held: High → Low'}</option>
                     <option value="name_asc">Name: A → Z</option>
                   </select>
                 </div>
@@ -742,7 +837,9 @@ export function InventorySellPlanner() {
                         </span>
                       </button>
                     </th>
-                    <th className="py-2.5 pl-2 pr-2 text-right">Total Value</th>
+                    <th className="py-2.5 pl-2 pr-2 text-right">
+                      {sellableOnly ? 'Sellable Value' : 'Total Value'}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/60 dark:divide-white/[0.04] text-xs">
@@ -973,15 +1070,30 @@ export function InventorySellPlanner() {
                             )}
                           </td>
 
-                          {/* Total Value (+ Sellable subline when partially locked) */}
+                          {/* Total Value or Sellable Value */}
                           <td className="py-2.5 pl-2 pr-2 text-right font-mono tabular-nums">
-                            <div className={isZeroMv ? 'text-slate-400 dark:text-zinc-600' : 'text-slate-900 dark:text-white font-semibold'}>
-                              {formatCurrency(item.total_value)}
-                            </div>
-                            {partiallyLocked && (
-                              <div className="text-[10px] text-emerald-600 dark:text-emerald-400">
-                                Sellable: {formatCompactCurrency(item.liquidatable_value)}
-                              </div>
+                            {sellableOnly ? (
+                              <>
+                                <div className={isZeroMv ? 'text-slate-400 dark:text-zinc-600' : 'text-emerald-700 dark:text-emerald-400 font-semibold'}>
+                                  {formatCurrency(item.liquidatable_value)}
+                                </div>
+                                {partiallyLocked && (
+                                  <div className="text-[10px] text-slate-400 dark:text-zinc-500">
+                                    of {formatCompactCurrency(item.total_value)} held
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                <div className={isZeroMv ? 'text-slate-400 dark:text-zinc-600' : 'text-slate-900 dark:text-white font-semibold'}>
+                                  {formatCurrency(item.total_value)}
+                                </div>
+                                {partiallyLocked && (
+                                  <div className="text-[10px] text-emerald-600 dark:text-emerald-400">
+                                    Sellable: {formatCompactCurrency(item.liquidatable_value)}
+                                  </div>
+                                )}
+                              </>
                             )}
                           </td>
                         </tr>
