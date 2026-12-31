@@ -4,6 +4,22 @@ import React, { useState } from 'react';
 import { formatCurrency, formatCompactCurrency } from '../lib/utils';
 import { CalendarRange, CalendarDays } from 'lucide-react';
 
+function formatShortNodeValue(amount) {
+  const num = Number(amount) || 0;
+  if (Math.abs(num) >= 1_000_000_000) {
+    const b = num / 1_000_000_000;
+    return `$${b >= 10 ? Math.round(b) : b.toFixed(1).replace(/\.0$/, '')}B`;
+  }
+  if (Math.abs(num) >= 1_000_000) {
+    const m = num / 1_000_000;
+    return `$${m >= 10 ? Math.round(m) : m.toFixed(1).replace(/\.0$/, '')}M`;
+  }
+  if (Math.abs(num) >= 1_000) {
+    return `$${Math.round(num / 1_000)}k`;
+  }
+  return `$${Math.round(num)}`;
+}
+
 function buildSmoothPath(points) {
   if (points.length === 0) return '';
   if (points.length === 1) return `M ${points[0].x},${points[0].y}`;
@@ -42,11 +58,11 @@ export function MonthlyEarningsChart({ data }) {
     ? (summary.avg_daily_revenue ?? (days.length > 0 ? summary.total_revenue / days.length : 0))
     : (summary.avg_daily_earnings ?? (days.length > 0 ? summary.total_earnings / days.length : 0));
 
-  const svgW = 960;
-  const svgH = 240;
-  const padL = 56;
-  const padR = 26;
-  const padT = 26;
+  const svgW = 1040;
+  const svgH = 248;
+  const padL = 54;
+  const padR = 20;
+  const padT = 32;
   const padB = 34;
   const plotW = svgW - padL - padR;
   const plotH = svgH - padT - padB;
@@ -144,7 +160,7 @@ export function MonthlyEarningsChart({ data }) {
         ) : (
           <svg
             viewBox={`0 0 ${svgW} ${svgH}`}
-            className="w-full min-w-[540px] h-auto select-none"
+            className="w-full min-w-[820px] h-auto select-none"
             role="img"
             aria-label="30-day earnings area and line chart"
           >
@@ -196,10 +212,11 @@ export function MonthlyEarningsChart({ data }) {
                   strokeWidth="1"
                 />
                 <text
-                  x={svgW - padR}
-                  y={Math.max(padT + 10, avgY - 4)}
-                  textAnchor="end"
-                  className="fill-violet-500/80 dark:fill-violet-300/70 text-[9px] font-mono"
+                  x={padL + 6}
+                  y={Math.max(padT + 10, avgY - 5)}
+                  textAnchor="start"
+                  pointerEvents="none"
+                  className="fill-violet-500/85 dark:fill-violet-300/75 text-[9.5px] font-mono"
                 >
                   Avg {formatCompactCurrency(avgVal)}
                 </text>
@@ -243,7 +260,10 @@ export function MonthlyEarningsChart({ data }) {
               const isActive = hoveredIdx === idx;
               const isPeak = idx === peakIdx && pt.val > 0;
               const isLast = idx === points.length - 1;
-              const showValueLabel = isActive || (hoveredIdx === null && (isPeak || isLast));
+              const showValueLabel = pt.val > 0 || isActive;
+              const showXLabel = hoveredIdx === null
+                ? shouldShowXLabel(idx)
+                : (isActive || (shouldShowXLabel(idx) && Math.abs(idx - hoveredIdx) >= 3));
               const hitW = days.length > 1 ? stepX : plotW;
               return (
                 <g
@@ -287,19 +307,20 @@ export function MonthlyEarningsChart({ data }) {
                   {showValueLabel && (
                     <text
                       x={pt.x}
-                      y={Math.max(13, pt.y - 10)}
+                      y={Math.max(14, pt.y - 9)}
                       textAnchor={idx === 0 ? 'start' : idx === points.length - 1 ? 'end' : 'middle'}
-                      className={`text-[10px] font-mono ${
+                      pointerEvents="none"
+                      className={`font-mono ${
                         isActive
-                          ? 'fill-violet-600 dark:fill-violet-300 font-bold'
-                          : 'fill-slate-600 dark:fill-zinc-300 font-semibold'
+                          ? 'text-[9.5px] fill-violet-600 dark:fill-violet-300 font-bold'
+                          : 'text-[8.5px] fill-slate-600 dark:fill-zinc-300 font-semibold'
                       }`}
                     >
-                      {formatCompactCurrency(pt.val)}
+                      {isActive ? formatCompactCurrency(pt.val) : formatShortNodeValue(pt.val)}
                     </text>
                   )}
 
-                  {shouldShowXLabel(idx) && (
+                  {showXLabel && (
                     <text
                       x={pt.x}
                       y={svgH - 12}
