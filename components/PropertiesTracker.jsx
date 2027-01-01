@@ -18,6 +18,7 @@ import {
   Users,
   Wrench,
   Calendar,
+  Landmark,
 } from 'lucide-react';
 
 function normalizeTagList(val) {
@@ -80,6 +81,7 @@ export function PropertiesTracker({ data: initialData, onSync, isSyncing, lastSy
   });
 
   const summary = data?.summary || {};
+  const loan = data?.loan || null;
   const activeProperty = data?.active_property || null;
   const liveProperties = data?.properties || [];
   const breakdown = data?.property_breakdown || [];
@@ -114,6 +116,7 @@ export function PropertiesTracker({ data: initialData, onSync, isSyncing, lastSy
   );
   const displayedDue = showSpouseEstimate ? Number(summary.estimated_accrued_upkeep) : unpaidAmount;
   const lastPaidFmt = summary.last_paid_at ? formatTornTimestamp(summary.last_paid_at) : null;
+  const lastLoanFeeFmt = loan?.last_fee_event_at ? formatTornTimestamp(loan.last_fee_event_at) : null;
   const activeStaff = normalizeTagList(activeProperty?.staff);
   const activeMods = normalizeTagList(activeProperty?.modifications);
 
@@ -189,6 +192,74 @@ export function PropertiesTracker({ data: initialData, onSync, isSyncing, lastSy
             <span>
               Live property details haven&apos;t been synced yet — showing resolved names and estimates from your archived logs. Click <strong>Refresh Live</strong> to pull Torn&apos;s live unpaid fees & property catalog.
             </span>
+          </div>
+        </div>
+      )}
+
+      {/* Separate Active Loan & Interest Banner (never mixed into Property Upkeep card) */}
+      {loan?.has_active_loan && (
+        <div className="relative mt-4 rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/70 dark:bg-indigo-500/[0.08] px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-500/20 border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-300 shrink-0">
+              <Landmark className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-slate-900 dark:text-white tracking-tight">
+                  Active Loan (Duke)
+                </span>
+                {loan.unpaid_interest > 0 ? (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
+                    Interest Due
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+                    Interest Cleared
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-600 dark:text-zinc-300 mt-0.5">
+                {loan.unpaid_interest > 0
+                  ? 'Excluded from Property Upkeep below (separated from Torn\u2019s combined unpaid fees)'
+                  : 'Tracked separately from Property Upkeep'}
+                {lastLoanFeeFmt && (
+                  <span title={lastLoanFeeFmt.local} className="font-mono">
+                    {` • Last fee: ${lastLoanFeeFmt.tct}`}
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 sm:gap-5 font-mono shrink-0 pl-12 md:pl-0">
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                Principal
+              </div>
+              <div className="text-sm font-bold text-slate-900 dark:text-white">
+                {formatCurrency(loan.principal || 0)}
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                Unpaid Interest
+              </div>
+              <div className={`text-sm font-bold ${
+                loan.unpaid_interest > 0
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-emerald-600 dark:text-emerald-400'
+              }`}>
+                {formatCurrency(loan.unpaid_interest || 0)}
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                Total Owed
+              </div>
+              <div className="text-sm font-bold text-indigo-700 dark:text-indigo-300">
+                {formatCurrency(loan.total_owed || 0)}
+              </div>
+            </div>
           </div>
         </div>
       )}
